@@ -1,0 +1,78 @@
+{
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "view": "View",
+    "create": "Create",
+    "search": "Search",
+    "filter": "Filter",
+    "export": "Export",
+    "close": "Close"
+  },
+  "status": {
+    "pending": "Pending",
+    "confirmed": "Confirmed",
+    "in_progress": "In Progress",
+    "cancelled": "Cancelled",
+    "completed": "Completed",
+    "quote_pending": "Quote pending",
+    "billing": "Billing",
+    "billing_in_progress": "Billing in progress",
+    "new": "New",
+    "ready": "Ready",
+    "draft": "Draft",
+    "sent": "Sent - awaiting",
+    "accepted": "Approved",
+    "rejected": "Rejected",
+    "expired": "Expired",
+    "delayed": "Delayed",
+    "urgent": "Urgent"
+  },
+  "time": {
+    "today": "Today",
+    "week": "Week",
+    "month": "Month",
+    "all": "All"
+  },
+  "login": {
+    "title": "Welcome back",
+    "subtitle": "Sign in to your dashboard",
+    "email": "Email address",
+    "password": "Password",
+    "submit": "log in",
+    "loading": "Signing in…",
+    "noAccount": "Don't have an account?",
+    "registerLink": "Sign in"
+  },
+  "register": {
+    "title": "Create your account",
+    "subtitle": "Get started with your dashboard",
+    "name": "Full name",
+    "email": "Email address",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "submit": "Create account",
+    "loading": "Creating account…",
+    "hasAccount": "Already have an account?",
+    "loginLink": "login",
+    "passwordMismatch": "Passwords do not match",
+    "passwordTooShort": "Password must be at least 8 characters"
+  },
+  "trends": {
+    "vsYesterday": "vs yesterday",
+    "thisWeek": "this week",
+    "thisMonth": "this month",
+    "lastWeek": "last week",
+    "lastMonth": "last month",
+    "reviews": "reviews",
+    "awaitingApproval": "awaiting approval",
+    "capacity": "capacity",
+    "vsLastWeek": "vs last week"
+  },
+  "footer": {
+    "copyright": "© {{year}} Warsha. All rights reserved.",
+    "tagline": "Workshop management made simpler."
+  }
+}

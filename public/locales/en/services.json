@@ -1,0 +1,86 @@
+﻿{
+  "title": "Services & Pricing",
+  "subtitle": "Control what you offer and what customers see.",
+  "addService": "Add Service",
+  "loading": "Loading services...",
+  "noServices": "No services found.",
+  "saveErrorTitle": "We couldn't save this service.",
+  "saveErrorHint": "Check the category, price range, duration, and required fields, then try again. If it still fails, contact support.",
+  "table": {
+    "serviceName": "Service Name",
+    "category": "Category",
+    "duration": "Duration",
+    "price": "Price",
+    "status": "Status",
+    "actions": "Actions"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive"
+  },
+  "categories": {
+    "maintenance": "Maintenance",
+    "repair": "Repair",
+    "diagnostics": "Diagnostics",
+    "bodywork": "Bodywork"
+  },
+  "modal": {
+    "title": "Add Service",
+    "editTitle": "Edit Service"
+  },
+  "fields": {
+    "serviceId": "Service ID",
+    "nameEn": "Service Name (English)",
+    "nameAr": "Service Name (Arabic)",
+    "category": "Category",
+    "selectCategory": "Select category",
+    "minPricing": "Minimum price (EGP)",
+    "maxPricing": "Maximum price (EGP)",
+    "duration": "Duration (minutes)",
+    "descriptionEn": "Description (English)",
+    "descriptionAr": "Description (Arabic)"
+  },
+  "actions": {
+    "cancel": "Cancel",
+    "save": "Add Service",
+    "saveChanges": "Save Changes",
+    "openMenu": "Open actions for {{name}}",
+    "edit": "Edit service",
+    "delete": "Delete service"
+  },
+  "delete": {
+    "finalTitle": "Final confirmation",
+    "finalWarning": "This action cannot be undone.",
+    "serviceDetails": "You are about to permanently delete {{name}} ({{id}}).",
+    "confirm": "Delete permanently"
+  },
+  "vehicleCatalog": {
+    "title": "Vehicle catalog",
+    "subtitle": "Manage customer car brands.",
+    "addBrand": "Add brand",
+    "table": {
+      "brand": "Brand",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "modal": {
+      "title": "Add a vehicle brand",
+      "searchTitle": "Search the market catalog",
+      "searchDescription": "Select a brand to make it available to customers."
+    },
+    "fields": {
+      "brand": "Vehicle brand",
+      "searchPlaceholder": "Search Toyota, BMW, Hyundai...",
+      "searchLabel": "Search market brands"
+    },
+    "actions": {
+      "cancel": "Cancel",
+      "deleteBrand": "Delete {{brand}}"
+    },
+    "noBrands": "No brands found."
+  }
+}

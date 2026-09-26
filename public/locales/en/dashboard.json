@@ -1,0 +1,56 @@
+﻿{
+  "greeting": {
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening",
+    "night": "Good night"
+  },
+  "subtitle": "Here's what's happening at your workshop today.",
+  "newBooking": "New booking",
+  "vsYesterday": "vs yesterday",
+  "awaitingApproval": "awaiting approval",
+  "reviews": "reviews",
+  "kpi": {
+    "todaysBookings": "Today's bookings",
+    "carsInService": "Cars in service",
+    "revenueToday": "Revenue today",
+    "avgRating": "Average rating"
+  },
+  "schedule": {
+    "title": "Today's Schedule",
+    "viewAll": "View all",
+    "customer": "Customer",
+    "service": "Service",
+    "time": "Time",
+    "status": "Status"
+  },
+  "revenue": {
+    "title": "Revenue this week",
+    "subtitle": "Daily earnings overview",
+    "totalLabel": "Total this week"
+  },
+  "status": {
+    "pending": "Pending",
+    "confirmed": "Confirmed",
+    "in_progress": "In Progress",
+    "completed": "Completed",
+    "cancelled": "Cancelled"
+  },
+  "jobs": {
+    "title": "Jobs Board",
+    "subtitle": "Drag cars across stages as you work. Customers see updates live.",
+    "search": "Search bookings, customers, plates...",
+    "filters": "Filters",
+    "quotesPending": "quotes pending",
+    "workflow": {
+      "quoteMustBeSent": "Create and send the billing quote before moving this job to Ready.",
+      "invalidTransition": "Move the job through each stage in order: New, Diagnosing, In progress, then Ready.",
+      "readyAndSentRequired": "The job must be Ready and have a sent quote before completion.",
+      "jobNotFound": "The selected job could not be found.",
+      "diagnosisRequired": "Move the job to Diagnosing before creating its billing quote.",
+      "quoteCreated": "A draft quote was created. Open Quotes to edit and send it.",
+      "quoteAlreadyExists": "This job already has a quote.",
+      "completed": "The job and linked booking were marked as completed."
+    }
+  }
+}

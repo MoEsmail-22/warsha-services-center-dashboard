@@ -1,0 +1,81 @@
+{
+  "actions": {
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "view": "عرض",
+    "create": "إنشاء",
+    "search": "بحث",
+    "filter": "تصفية",
+    "export": "تصدير",
+    "close": "إغلاق"
+  },
+  "status": {
+    "pending": "قيد الانتظار",
+    "confirmed": "مؤكد",
+    "in_progress": "قيد التنفيذ",
+    "cancelled": "ملغي",
+    "completed": "مكتمل",
+    "quote_pending": "عرض السعر قيد الانتظار",
+    "billing": "الفوترة",
+    "billing_in_progress": "الفوترة قيد التنفيذ",
+    "sent": "أُرسل - بانتظار الرد",
+    "accepted": "تمت الموافقة",
+    "in_service": "قيد الصيانة",
+    "new": "جديد",
+    "ready": "جاهز",
+    "awaiting": "بانتظار الموافقة",
+    "approved": "تمت الموافقة",
+    "rejected": "مرفوض",
+    "draft": "مسودة",
+    "expired": "منتهي",
+    "delayed": "متأخر",
+    "urgent": "عاجل"
+  },
+  "time": {
+    "today": "اليوم",
+    "week": "الأسبوع",
+    "month": "الشهر",
+    "all": "الكل"
+  },
+  "login": {
+    "title": "مرحبًا بعودتك",
+    "subtitle": "سجّل الدخول إلى لوحة التحكم",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "submit": "تسجيل الدخول",
+    "loading": "جارٍ تسجيل الدخول…",
+    "noAccount": "ليس لديك حساب؟",
+    "registerLink": "أنشئ واحدًا"
+  },
+  "register": {
+    "title": "أنشئ حسابك",
+    "subtitle": "ابدأ باستخدام لوحة التحكم",
+    "name": "الاسم الكامل",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "confirmPassword": "تأكيد كلمة المرور",
+    "submit": "إنشاء الحساب",
+    "loading": "جارٍ إنشاء الحساب…",
+    "hasAccount": "لديك حساب بالفعل؟",
+    "loginLink": "تسجيل الدخول",
+    "passwordMismatch": "كلمتا المرور غير متطابقتين",
+    "passwordTooShort": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل"
+  },
+  "trends": {
+    "vsYesterday": "عن الأمس",
+    "thisWeek": "هذا الأسبوع",
+    "thisMonth": "هذا الشهر",
+    "lastWeek": "الأسبوع الماضي",
+    "lastMonth": "الشهر الماضي",
+    "reviews": "تقييم",
+    "awaitingApproval": "بانتظار الموافقة",
+    "capacity": "السعة",
+    "vsLastWeek": "عن الأسبوع الماضي"
+  },
+  "footer": {
+    "copyright": "© {{year}} ورشة. جميع الحقوق محفوظة.",
+    "tagline": "إدارة الورشة أصبحت أسهل."
+  }
+}

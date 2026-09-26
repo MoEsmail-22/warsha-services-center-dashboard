@@ -1,0 +1,86 @@
+﻿{
+  "title": "الخدمات والأسعار",
+  "subtitle": "تحكم في الخدمات التي تقدمها وما يراه العملاء.",
+  "addService": "إضافة خدمة",
+  "loading": "جارٍ تحميل الخدمات...",
+  "noServices": "لم يتم العثور على خدمات.",
+  "saveErrorTitle": "تعذر حفظ الخدمة.",
+  "saveErrorHint": "تحقق من الفئة ونطاق السعر والمدة والحقول المطلوبة، ثم حاول مرة أخرى. إذا استمرت المشكلة، تواصل مع الدعم.",
+  "table": {
+    "serviceName": "اسم الخدمة",
+    "category": "الفئة",
+    "duration": "المدة",
+    "price": "السعر",
+    "status": "الحالة",
+    "actions": "الإجراءات"
+  },
+  "status": {
+    "active": "نشطة",
+    "inactive": "غير نشطة"
+  },
+  "categories": {
+    "maintenance": "صيانة",
+    "repair": "إصلاح",
+    "diagnostics": "تشخيص",
+    "bodywork": "أعمال الهيكل"
+  },
+  "modal": {
+    "title": "إضافة خدمة",
+    "editTitle": "تعديل الخدمة"
+  },
+  "fields": {
+    "serviceId": "معرّف الخدمة",
+    "nameEn": "اسم الخدمة بالإنجليزية",
+    "nameAr": "اسم الخدمة بالعربية",
+    "category": "الفئة",
+    "selectCategory": "اختر الفئة",
+    "minPricing": "الحد الأدنى للسعر (جنيه مصري)",
+    "maxPricing": "الحد الأقصى للسعر (جنيه مصري)",
+    "duration": "المدة (بالدقائق)",
+    "descriptionEn": "الوصف بالإنجليزية",
+    "descriptionAr": "الوصف بالعربية"
+  },
+  "actions": {
+    "cancel": "إلغاء",
+    "save": "إضافة الخدمة",
+    "saveChanges": "حفظ التغييرات",
+    "openMenu": "فتح إجراءات {{name}}",
+    "edit": "تعديل الخدمة",
+    "delete": "حذف الخدمة"
+  },
+  "delete": {
+    "finalTitle": "التأكيد النهائي",
+    "finalWarning": "لا يمكن التراجع عن هذا الإجراء.",
+    "serviceDetails": "أنت على وشك حذف {{name}} ({{id}}) نهائيًا.",
+    "confirm": "حذف نهائي"
+  },
+  "vehicleCatalog": {
+    "title": "كتالوج السيارات",
+    "subtitle": "إدارة ماركات سيارات العملاء.",
+    "addBrand": "إضافة ماركة",
+    "table": {
+      "brand": "الماركة",
+      "status": "الحالة",
+      "actions": "الإجراءات"
+    },
+    "status": {
+      "active": "نشطة",
+      "inactive": "غير نشطة"
+    },
+    "modal": {
+      "title": "إضافة ماركة سيارة",
+      "searchTitle": "البحث في كتالوج السيارات",
+      "searchDescription": "اختر ماركة لإتاحتها للعملاء."
+    },
+    "fields": {
+      "brand": "ماركة السيارة",
+      "searchPlaceholder": "ابحث عن تويوتا أو بي إم دبليو أو هيونداي...",
+      "searchLabel": "البحث عن ماركات السيارات"
+    },
+    "actions": {
+      "cancel": "إلغاء",
+      "deleteBrand": "حذف {{brand}}"
+    },
+    "noBrands": "لم يتم العثور على ماركات."
+  }
+}
