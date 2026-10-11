@@ -1,5 +1,5 @@
 import apiClient from '../client';
-import { rethrowApiError, unwrapApiResponse } from '../errors';
+import { assertApiSuccess, handleApiError } from '../errors';
 
 export async function loginUser(credentials) {
   try {
@@ -8,8 +8,8 @@ export async function loginUser(credentials) {
       password: credentials.password,
     });
 
-    return unwrapApiResponse(response, 'Login failed');
+    return assertApiSuccess(response.data, 'Login failed.');
   } catch (error) {
-    return rethrowApiError(error, 'Login failed');
+    return handleApiError(error, 'Login');
   }
 }

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Button, Input, Modal, Select } from '@/components/ui';
 import { useAppTranslation } from '@/hooks/useAppTranslation';
+import { useServices } from '@/contexts';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const EMPTY_FORM = {
   nameEn: '',
   nameAr: '',
-  category: '',
+  categoryId: '',
   minPricing: '',
   maxPricing: '',
   durationMinutes: '',
@@ -13,13 +15,20 @@ const EMPTY_FORM = {
   descriptionAr: '',
 };
 
-function serviceToForm(service) {
-  if (!service) return EMPTY_FORM;
+/** The services list sends the category name only, so find its ID in the categories list. */
+function findCategoryId(service, categories) {
+  if (service.serviceCategoryId != null) return String(service.serviceCategoryId);
+  const name = service.categoryName?.en?.trim().toLowerCase();
+  const match = name && categories.find((category) => category.name.en.toLowerCase() === name);
+  return match?.id ?? '';
+}
 
+function serviceToForm(service, categories) {
+  if (!service) return EMPTY_FORM;
   return {
     nameEn: service.name?.en ?? '',
     nameAr: service.name?.ar ?? '',
-    category: service.category ?? '',
+    categoryId: findCategoryId(service, categories),
     minPricing: String(service.price?.from ?? ''),
     maxPricing: String(service.price?.to ?? ''),
     durationMinutes: String(service.durationMinutes ?? ''),
@@ -29,21 +38,25 @@ function serviceToForm(service) {
 }
 
 /** One form is shared by both Add and Edit so their fields stay consistent. */
-export default function ServiceFormModal({
-  open,
-  service,
-  onClose,
-  onSave,
-  saving = false,
-  error = '',
-}) {
+export default function ServiceFormModal({ open, service, onClose, onSave, saving = false }) {
+  const { categories } = useServices();
+  const { lang } = useLanguage();
   const { t } = useAppTranslation('services');
   const [form, setForm] = useState(EMPTY_FORM);
   const isEditing = Boolean(service);
 
   useEffect(() => {
-    if (open) setForm(serviceToForm(service));
+    if (open) setForm(serviceToForm(service, categories));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only reset when the form opens
   }, [open, service]);
+
+  // If the categories arrive after the edit form opened, fill in only the category.
+  useEffect(() => {
+    if (!open || !service || categories.length === 0) return;
+    setForm((current) =>
+      current.categoryId ? current : { ...current, categoryId: findCategoryId(service, categories) }
+    );
+  }, [open, service, categories]);
 
   const updateField = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -74,17 +87,6 @@ export default function ServiceFormModal({
       }
     >
       <form id={formId} onSubmit={handleSubmit} className="space-y-5">
-        {error && (
-          <div
-            role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-          >
-            <p className="font-semibold">{t('saveErrorTitle')}</p>
-            <p className="mt-1">{error}</p>
-            <p className="mt-2 text-red-700">{t('saveErrorHint')}</p>
-          </div>
-        )}
-
         {isEditing && (
           <div className="rounded-lg border border-[#E8E2D8] bg-[#F6F3EE] px-3 py-2 text-sm">
             <span className="font-medium text-[#5A5045]">{t('fields.serviceId')}: </span>
@@ -135,17 +137,19 @@ export default function ServiceFormModal({
           <Select
             id={`${formId}-category`}
             label={t('fields.category')}
-            value={form.category}
-            onChange={(event) => updateField('category', event.target.value)}
+            value={form.categoryId}
+            onChange={(event) => updateField('categoryId', event.target.value)}
+            disabled={categories.length === 0}
             required
           >
             <option value="" disabled>
-              {t('fields.selectCategory')}
+              {categories.length === 0 ? t('loading') : t('fields.selectCategory')}
             </option>
-            <option value="maintenance">{t('categories.maintenance')}</option>
-            <option value="repair">{t('categories.repair')}</option>
-            <option value="diagnostics">{t('categories.diagnostics')}</option>
-            <option value="bodywork">{t('categories.bodywork')}</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name[lang] || category.name.en}
+              </option>
+            ))}
           </Select>
 
           <Input

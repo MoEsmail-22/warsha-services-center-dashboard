@@ -5,7 +5,6 @@
   "loading": "Loading services...",
   "noServices": "No services found.",
   "saveErrorTitle": "We couldn't save this service.",
-  "saveErrorHint": "Check the category, price range, duration, and required fields, then try again. If it still fails, contact support.",
   "table": {
     "serviceName": "Service Name",
     "category": "Category",
@@ -52,8 +51,78 @@
     "finalTitle": "Final confirmation",
     "finalWarning": "This action cannot be undone.",
     "serviceDetails": "You are about to permanently delete {{name}} ({{id}}).",
+    "errorTitle": "Could not delete service.",
+    "errorHint": "Please refresh the service list and try again.",
     "confirm": "Delete permanently"
   },
+  "busyTime": {
+    "title": "Busy Mode",
+    "subtitle": "Let customers know you're busy and can't take bookings.",
+    "add": "Set as busy",
+    "empty": "You're available — no busy times set.",
+    "table": {
+      "startAt": "Starts at",
+      "duration": "Duration",
+      "endAt": "Ends at",
+      "actions": "Actions"
+    },
+    "modal": {
+      "title": "Set as busy"
+    },
+    "fields": {
+      "startAt": "Starts at",
+      "endAt": "Ends at"
+    },
+    "units": {
+      "hour": "hour",
+      "hours": "hours"
+    },
+    "actions": {
+      "cancel": "Cancel",
+      "delete": "Remove busy time"
+    },
+    "saving": "Saving…",
+    "emptyDescription": "Customers can book you anytime during your working hours."
+  },
+  "offers": {
+    "title": "Offers",
+    "subtitle": "Manage service discounts and offer dates.",
+    "addOffer": "Add offer",
+    "empty": "No offers yet.",
+    "table": {
+      "service": "Service",
+      "discountPercentage": "Discount percentage",
+      "startAt": "Starts at",
+      "endAt": "Ends at",
+      "discount": "Discount",
+      "actions": "Actions"
+    },
+    "modal": {
+      "title": "Add an offer"
+    },
+    "fields": {
+      "service": "Service",
+      "selectService": "Choose a service",
+      "discountPercentage": "Discount percentage",
+      "startAt": "Starts at",
+      "endAt": "Ends at"
+    },
+    "actions": {
+      "cancel": "Cancel",
+      "delete": "Delete offer",
+      "retry": "Try again"
+    },
+    "noServices": "Add a service first to create an offer.",
+    "saving": "Saving…",
+    "emptyDescription": "Create a discount on a service for a set time.",
+    "delete": {
+      "title": "Delete offer",
+      "confirm": "Delete",
+      "message": "Delete the {{discount}}% offer on {{service}}? Customers will stop seeing it."
+    },
+    "deleting": "Deleting…"
+  },
+  "emptyDescription": "Add the services you offer so customers can book them.",
   "vehicleCatalog": {
     "title": "Vehicle catalog",
     "subtitle": "Manage customer car brands.",
@@ -81,6 +150,7 @@
       "cancel": "Cancel",
       "deleteBrand": "Delete {{brand}}"
     },
-    "noBrands": "No brands found."
+    "noBrands": "No brands found.",
+    "emptyDescription": "Add the car brands your workshop services."
   }
 }

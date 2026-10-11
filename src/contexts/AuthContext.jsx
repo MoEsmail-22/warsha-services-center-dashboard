@@ -1,27 +1,21 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { createWorkshop } from '../API/Auth/Creat';
 import { loginUser } from '../API/Auth/Login';
+import { persistAuthTokens } from '../API/client';
+import { clearSessionAndReload } from '../utils/clearSession';
+
 const AuthContext = createContext(null);
 
 function saveAuthTokens(tokenResponse) {
-  const tokenData = tokenResponse?.data || tokenResponse || {};
-  const accessToken = tokenData.accessToken || tokenData.token || tokenResponse?.accessToken || tokenResponse?.token;
-  const refreshToken = tokenData.refreshToken || tokenResponse?.refreshToken;
+  const tokens = persistAuthTokens(tokenResponse);
 
-  if (accessToken) localStorage.setItem('auth_token', accessToken);
-  if (tokenData.expiresAt) localStorage.setItem('auth_token_expires_at', tokenData.expiresAt);
-
-  // Clear stale refresh credentials if this login response did not issue a new one.
-  if (refreshToken) localStorage.setItem('auth_refresh_token', refreshToken);
-  else localStorage.removeItem('auth_refresh_token');
-
-  if (tokenData.refreshTokenExpiresAt) {
-    localStorage.setItem('auth_refresh_token_expires_at', tokenData.refreshTokenExpiresAt);
-  } else {
+  // A new login without a refresh token must not reuse a previous account's token.
+  if (!tokens.refreshToken) {
+    localStorage.removeItem('auth_refresh_token');
     localStorage.removeItem('auth_refresh_token_expires_at');
   }
 
-  return accessToken;
+  return tokens.accessToken;
 }
 
 export function AuthProvider({ children }) {
@@ -30,9 +24,6 @@ export function AuthProvider({ children }) {
 
   // Restore session on first mount
   useEffect(() => {
-    const handleSessionExpired = () => setUser(null);
-    window.addEventListener('auth:session-expired', handleSessionExpired);
-
     try {
       const stored = localStorage.getItem('auth_user');
       if (stored) setUser(JSON.parse(stored));
@@ -41,8 +32,6 @@ export function AuthProvider({ children }) {
     } finally {
       setLoading(false);
     }
-
-    return () => window.removeEventListener('auth:session-expired', handleSessionExpired);
   }, []);
 
   const isDemoMode = () => localStorage.getItem('demo_mode') === 'true';
@@ -73,6 +62,7 @@ export function AuthProvider({ children }) {
   const login = async ({ email, password }) => {
     const devToken = import.meta.env.VITE_DEV_ACCESS_TOKEN;
     if (import.meta.env.VITE_ENABLE_DEV_AUTH === 'true' && devToken) {
+      localStorage.removeItem('demo_mode');
       localStorage.removeItem('auth_refresh_token');
       localStorage.removeItem('auth_refresh_token_expires_at');
       localStorage.setItem('auth_token', devToken);
@@ -102,13 +92,33 @@ export function AuthProvider({ children }) {
     // .NET convention: { isSuccess, message, data: { accessToken | token, expiresAt, ... } }
     const accessToken = saveAuthTokens(response);
 
+    // Development only: which workshop this login belongs to (to spot accounts sharing one).
+    if (import.meta.env.DEV && accessToken) {
+      try {
+        const claims = JSON.parse(
+          atob(accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))
+        );
+        console.log('%c[Auth] logged in', 'color:#0E5C5B;font-weight:bold', {
+          email,
+          userId: claims['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'],
+          workshopId: claims.workshopId ?? '❌ MISSING',
+          loginResponseId: response?.data?.id,
+        });
+      } catch {
+        // Not a readable JWT; nothing to log.
+      }
+    }
+
     if (!accessToken) {
       // Backend returned 200 + isSuccess=true but no token — should not normally happen.
       // Refuse to fake a session; surface a clear error instead.
       throw new Error(
-        response?.message || 'Login succeeded but no access token was returned by the server.',
+        response?.message || 'Login succeeded but no access token was returned by the server.'
       );
     }
+
+    // A real sign-in must leave the local-only demo API mode behind.
+    localStorage.removeItem('demo_mode');
 
     const loggedInUser = saveUserSession({
       ...response,
@@ -169,18 +179,27 @@ export function AuthProvider({ children }) {
     return demoUser;
   };
 
+  /** Merge changes (e.g. a renamed workshop) into the saved session user. */
+  const updateUser = (updates) => {
+    setUser((current) => {
+      if (!current) return current;
+      const next = { ...current, ...updates };
+      localStorage.setItem('auth_user', JSON.stringify(next));
+      return next;
+    });
+  };
+
+  // Logging out clears everything saved for this account and reloads on the login page,
+  // so the next account never sees the previous one's services, bookings or settings.
   const logout = () => {
-    localStorage.removeItem('auth_user');
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('auth_token_expires_at');
-    localStorage.removeItem('auth_refresh_token');
-    localStorage.removeItem('auth_refresh_token_expires_at');
-    localStorage.removeItem('demo_mode');
     setUser(null);
+    clearSessionAndReload();
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, loginAsDemo, isDemoMode }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, register, logout, loginAsDemo, isDemoMode, updateUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

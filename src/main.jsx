@@ -19,7 +19,11 @@ import { RouterProvider } from 'react-router-dom';
 import './i18n';
 import './index.css';
 import { AuthProvider } from './contexts/AuthContext';
+import { LoadingProvider } from './contexts/LoadingContext';
+import { ToastProvider } from './contexts/ToastContext';
+import { NotificationsProvider } from './contexts/NotificationsContext';
 import { router } from './routes';
+import { preloadCurrentPage } from './routes/lazyPages';
 import {
   BookingsProvider,
   JobsProvider,
@@ -29,23 +33,32 @@ import {
   SettingsProvider,
 } from './contexts';
 
+// Download the opened page's code now, in parallel with the session and translations.
+preloadCurrentPage();
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <AuthProvider>
-      {/* Only active feature providers are mounted globally. */}
-      <BookingsProvider>
-        <JobsProvider>
-          <QuotesProvider>
-            <ServicesProvider>
-              <ReviewsProvider>
-                <SettingsProvider>
-                  <RouterProvider router={router} />
-                </SettingsProvider>
-              </ReviewsProvider>
-            </ServicesProvider>
-          </QuotesProvider>
-        </JobsProvider>
-      </BookingsProvider>
-    </AuthProvider>
+    <ToastProvider>
+      <LoadingProvider>
+        <AuthProvider>
+          <NotificationsProvider>
+            {/* Only active feature providers are mounted globally. */}
+            <BookingsProvider>
+              <JobsProvider>
+                <QuotesProvider>
+                  <ServicesProvider>
+                    <ReviewsProvider>
+                      <SettingsProvider>
+                        <RouterProvider router={router} />
+                      </SettingsProvider>
+                    </ReviewsProvider>
+                  </ServicesProvider>
+                </QuotesProvider>
+              </JobsProvider>
+            </BookingsProvider>
+          </NotificationsProvider>
+        </AuthProvider>
+      </LoadingProvider>
+    </ToastProvider>
   </StrictMode>
 );

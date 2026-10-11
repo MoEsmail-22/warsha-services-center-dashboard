@@ -22,6 +22,23 @@ function MapClickHandler({ onPositionChange }) {
   return null;
 }
 
+/**
+ * Leaflet measures its box only once. If the box changes size afterwards (the modal
+ * finishing its layout, a scrollbar appearing, the screen resizing), only part of the
+ * map gets tiles and the rest stays gray — so measure again on every size change.
+ */
+function MapResizeWatcher() {
+  const map = useMap();
+
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+
+  return null;
+}
+
 function MapViewUpdater({ position }) {
   const map = useMap();
 
@@ -36,11 +53,7 @@ function MapViewUpdater({ position }) {
  * Leaflet implementation lives in its own lazy-loaded file so its JavaScript,
  * CSS, and map tiles are requested only after the location modal is opened.
  */
-export default function LeafletLocationMap({
-  position,
-  onPositionChange,
-  missingLayerMessage,
-}) {
+export default function LeafletLocationMap({ position, onPositionChange, missingLayerMessage }) {
   const tileUrl = MAPTILER_API_KEY
     ? `https://api.maptiler.com/maps/streets-v4/256/{z}/{x}/{y}.png?key=${MAPTILER_API_KEY}`
     : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -66,9 +79,11 @@ export default function LeafletLocationMap({
           attribution={attribution}
           url={tileUrl}
           minZoom={1}
-          maxZoom={20}
+          // OpenStreetMap has no tiles past zoom 19; going further shows a gray map.
+          maxZoom={MAPTILER_API_KEY ? 20 : 19}
           crossOrigin
         />
+        <MapResizeWatcher />
         <MapClickHandler onPositionChange={onPositionChange} />
         <MapViewUpdater position={position} />
         <Marker

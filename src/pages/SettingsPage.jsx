@@ -5,27 +5,38 @@ import FormHookInput from '@/components/ui/FormHookInput';
 import { ErrorState, ResponsiveAccordion, SkeletonCard } from '@/components/widgets';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useAppTranslation } from '@/hooks/useAppTranslation';
+import { useNotify } from '@/hooks/useNotify';
 import GoogleMapsPreview from '@/components/settings/GoogleMapsPreview';
 import LocationPicker from '@/components/settings/LocationPicker';
 import WorkingHoursEditor from '@/components/settings/WorkingHoursEditor';
+import WorkshopImagePicker from '@/components/settings/WorkshopImagePicker';
+
+const DESCRIPTION_MAX_LENGTH = 1000;
+
+const DESCRIPTION_FIELDS = [
+  { key: 'descriptionEn', translationKey: 'descriptionEn', dir: 'ltr' },
+  { key: 'descriptionAr', translationKey: 'descriptionAr', dir: 'rtl' },
+];
+
+const EMPTY_FORM = {
+  name: '',
+  addressEn: '',
+  addressAr: '',
+  phone: '',
+  googleMapsUrl: '',
+};
 
 const PROFILE_FIELDS = [
   { key: 'name', type: 'text', translationKey: 'workshopName' },
-  { key: 'address', type: 'text', translationKey: 'address' },
+  { key: 'addressEn', type: 'text', translationKey: 'addressEn' },
+  { key: 'addressAr', type: 'text', translationKey: 'addressAr', dir: 'rtl' },
   { key: 'phone', type: 'tel', translationKey: 'phone' },
-  {
-    key: 'secondaryPhone',
-    type: 'tel',
-    translationKey: 'secondaryPhone',
-    placeholderKey: 'secondaryPhonePlaceholder',
-  },
 ];
 
 const PREFERENCE_FIELDS = [
   { key: 'acceptOnlineBookings', translationKey: 'acceptOnlineBookings' },
   { key: 'showPrices', translationKey: 'showPrices' },
   { key: 'autoSendServiceUpdates', translationKey: 'autoSendUpdates' },
-  { key: 'emailDailySummary', translationKey: 'emailDailySummary' },
 ];
 
 function isGoogleMapsUrl(value) {
@@ -56,45 +67,58 @@ function getFirstOpeningHours(workingHours) {
 
 export default function SettingsPage() {
   const { t } = useAppTranslation('settings');
-  const { data, loading, error, updateWorkshop, saveWorkshopProfile, togglePreference } =
-    useSettings();
+  const {
+    data,
+    loading,
+    error,
+    updateWorkshop,
+    saveWorkshopProfile,
+    saveWorkshopImage,
+    togglePreference,
+  } = useSettings();
   const [workshopForm, setWorkshopForm] = useState(null);
-  const [saved, setSaved] = useState(false);
+  const notify = useNotify();
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState('');
-  const [preferenceError, setPreferenceError] = useState('');
   const [locationError, setLocationError] = useState('');
   const initializedForm = useRef(false);
   const {
     register,
     handleSubmit: submitForm,
     reset,
+    setValue,
+    getFieldState,
+    watch,
   } = useForm({
-    defaultValues: {
-      name: '',
-      address: '',
-      phone: '',
-      secondaryPhone: '',
-      googleMapsUrl: '',
-    },
+    defaultValues: { ...EMPTY_FORM, descriptionEn: '', descriptionAr: '' },
   });
 
   useEffect(() => {
     if (data?.workshop && !initializedForm.current) {
       reset({
         name: data.workshop.name || '',
-        address: data.workshop.address || '',
+        addressEn: data.workshop.addressEn || '',
+        addressAr: data.workshop.addressAr || '',
         phone: data.workshop.phone || '',
-        secondaryPhone: data.workshop.secondaryPhone || '',
         googleMapsUrl: data.workshop.location?.googleMapsUrl || '',
+        descriptionEn: data.workshop.descriptionEn || '',
+        descriptionAr: data.workshop.descriptionAr || '',
       });
       initializedForm.current = true;
     }
   }, [data?.workshop, reset]);
 
-  const handleSubmit = async (formValues) => {
-    setSaveError('');
+  // The descriptions are shown as editable text (not placeholders), so fill them
+  // when the profile arrives from the API — unless the user already started typing.
+  const savedDescriptionEn = data?.workshop?.descriptionEn;
+  const savedDescriptionAr = data?.workshop?.descriptionAr;
+  useEffect(() => {
+    if (!getFieldState('descriptionEn').isDirty)
+      setValue('descriptionEn', savedDescriptionEn || '');
+    if (!getFieldState('descriptionAr').isDirty)
+      setValue('descriptionAr', savedDescriptionAr || '');
+  }, [savedDescriptionEn, savedDescriptionAr, getFieldState, setValue]);
 
+  const handleSubmit = async (formValues) => {
     const enteredMapsUrl = formValues.googleMapsUrl?.trim() || '';
     const currentLocation = data.workshop.location;
     const savedMapsUrl = currentLocation?.googleMapsUrl || '';
@@ -120,20 +144,26 @@ export default function SettingsPage() {
       PROFILE_FIELDS.map(({ key }) => [key, formValues[key]?.trim() || data.workshop[key] || ''])
     );
 
+    const descriptions = {
+      descriptionEn: formValues.descriptionEn?.trim() || '',
+      descriptionAr: formValues.descriptionAr?.trim() || '',
+    };
+
     const updates = {
       ...nextWorkshop,
+      ...descriptions,
       location: enteredMapsUrl
         ? { ...currentLocation, googleMapsUrl: enteredMapsUrl }
         : currentLocation,
     };
-    const storedUser = JSON.parse(localStorage.getItem('auth_user') || 'null');
     const openingHours = getFirstOpeningHours(data.workshop.workingHours);
     const profileData = {
-      workshopId: storedUser?.userId || storedUser?.id || 0,
       name: nextWorkshop.name,
       phone: nextWorkshop.phone,
       googleMapsLink: enteredMapsUrl || savedMapsUrl,
-      address: nextWorkshop.address,
+      addressEn: nextWorkshop.addressEn,
+      addressAr: nextWorkshop.addressAr,
+      ...descriptions,
       lat: Number(currentLocation?.latitude) || 0,
       lng: Number(currentLocation?.longitude) || 0,
       openingTime: openingHours?.open || '',
@@ -143,22 +173,24 @@ export default function SettingsPage() {
     setSaving(true);
     try {
       await saveWorkshopProfile(updates, profileData);
-      reset({ name: '', address: '', phone: '', secondaryPhone: '', googleMapsUrl: '' });
+      // Short fields go back to showing the saved value as a placeholder;
+      // the descriptions keep the saved text.
+      reset({ ...EMPTY_FORM, ...descriptions });
       setLocationError('');
-      setSaved(true);
+      notify.success('settingsSaved');
     } catch (err) {
-      setSaveError(err.message || t('saveError', { defaultValue: 'Unable to save changes.' }));
+      notify.error(err, 'settings.save');
     } finally {
       setSaving(false);
     }
   };
 
   const handlePreferenceToggle = async (key) => {
-    setPreferenceError('');
     try {
       await togglePreference(key);
+      notify.success('preferenceSaved');
     } catch (err) {
-      setPreferenceError(err.message || 'Unable to save preference.');
+      notify.error(err, 'settings.save');
     }
   };
 
@@ -201,12 +233,15 @@ export default function SettingsPage() {
             defaultOpen
           >
             <form onSubmit={submitForm(handleSubmit)} className="space-y-4 p-5">
+              <WorkshopImagePicker imageUrl={data.workshop.imageUrl} onUpload={saveWorkshopImage} />
+
               {/* Fields come from one definition so adding a profile field stays simple. */}
               {PROFILE_FIELDS.map((field) => (
                 <FormHookInput
                   key={field.key}
                   id={`workshop-${field.key}`}
                   type={field.type}
+                  dir={field.dir}
                   label={t(field.translationKey)}
                   placeholder={
                     data.workshop[field.key] ||
@@ -214,8 +249,27 @@ export default function SettingsPage() {
                   }
                   register={register}
                   name={field.key}
-                  rules={{ onChange: () => setSaved(false) }}
                 />
+              ))}
+
+              {DESCRIPTION_FIELDS.map((field) => (
+                <div key={field.key}>
+                  <label htmlFor={`workshop-${field.key}`} className="label">
+                    {t(field.translationKey)}
+                  </label>
+                  <textarea
+                    id={`workshop-${field.key}`}
+                    dir={field.dir}
+                    rows={4}
+                    maxLength={DESCRIPTION_MAX_LENGTH}
+                    placeholder={t(`${field.translationKey}Placeholder`)}
+                    className="input min-h-24 resize-y leading-6"
+                    {...register(field.key)}
+                  />
+                  <p className="mt-1 text-end text-xs text-[#5A6968]">
+                    {(watch(field.key) || '').length}/{DESCRIPTION_MAX_LENGTH}
+                  </p>
+                </div>
               ))}
 
               <FormHookInput
@@ -227,10 +281,7 @@ export default function SettingsPage() {
                 register={register}
                 name="googleMapsUrl"
                 rules={{
-                  onChange: () => {
-                    setSaved(false);
-                    setLocationError('');
-                  },
+                  onChange: () => setLocationError(''),
                 }}
               />
               <LocationPicker
@@ -238,7 +289,6 @@ export default function SettingsPage() {
                 onChange={(location) => {
                   updateWorkshop({ location });
                   setLocationError('');
-                  setSaved(false);
                 }}
               />
 
@@ -246,7 +296,6 @@ export default function SettingsPage() {
                 value={data.workshop.workingHours}
                 onChange={(workingHours) => {
                   updateWorkshop({ workingHours });
-                  setSaved(false);
                 }}
               />
 
@@ -254,12 +303,6 @@ export default function SettingsPage() {
                 <Button type="submit" className="min-h-10 px-5" disabled={saving}>
                   {t('saveChanges', { defaultValue: 'Save changes' })}
                 </Button>
-                {saveError && <p className="text-sm font-medium text-red-600">{saveError}</p>}
-                {saved && (
-                  <p role="status" className="text-sm font-medium text-emerald-700">
-                    {t('changesSaved', { defaultValue: 'Changes saved' })}
-                  </p>
-                )}
               </div>
             </form>
           </ResponsiveAccordion>
@@ -272,11 +315,6 @@ export default function SettingsPage() {
               defaultOpen={false}
             >
               <div>
-                {preferenceError && (
-                  <p className="border-b border-red-100 bg-red-50 px-5 py-3 text-sm text-red-600">
-                    {preferenceError}
-                  </p>
-                )}
                 {PREFERENCE_FIELDS.map((preference) => (
                   <div
                     key={preference.key}

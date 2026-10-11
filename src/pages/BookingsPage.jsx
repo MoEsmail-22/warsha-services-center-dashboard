@@ -1,49 +1,174 @@
-import { useState, useMemo } from 'react';
-import { Search, SlidersHorizontal, MoreHorizontal, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Search, SlidersHorizontal, MoreHorizontal, CalendarX2 } from 'lucide-react';
 import { useBookings } from '../contexts/BookingsContext';
+import { getBooking } from '../API/bookingsApi';
+import { normalizeBooking } from '../utils/normalizeBooking';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { PAGE_SIZE_OPTIONS, usePaginationParams } from '../hooks/usePaginationParams';
 import StatusBadge from '../components/widgets/StatusBadge';
 import Avatar from '../components/ui/Avatar';
 import FilterBookingsDrawer from '../components/widgets/FilterBookingsDrawer';
 import BookingDetailsDrawer from '../components/widgets/BookingDetailsDrawer';
 import Pagination from '../components/widgets/Pagination';
-import { BOOKING_FILTER_TABS, BOOKINGS_PAGE_SIZE } from '../constants/bookingFilters';
+import { EmptyState } from '../components/widgets/EmptyState';
+import { BOOKING_FILTER_TABS } from '../constants/bookingFilters';
 import { filterBookings, formatBookingDate } from '../utils/bookingHelpers';
 import CancelBookingModal from '../components/bookings/CancelBookingModal';
+import { LoadingScreen } from '../components/ui/LoadingScreen';
+import { useNotify } from '../hooks/useNotify';
+import { useErrorMessage } from '../hooks/useErrorMessage';
 
 export default function BookingsPage() {
   const { t } = useAppTranslation('bookings');
-  const { bookings, cancelBooking } = useBookings();
-  const [activeTab, setActiveTab] = useState('all');
-  const [search, setSearch] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [advancedFilters, setAdvancedFilters] = useState(null);
+  const { bookings, loading, error, refresh, cancelBooking } = useBookings();
+  const notify = useNotify();
+  const { getErrorMessage } = useErrorMessage();
+  // ?page=2&size=20 in the URL.
+  const {
+    page: currentPage,
+    pageSize,
+    setPage: setCurrentPage,
+    setPageSize,
+  } = usePaginationParams();
+
+  /*
+   * Everything that decides what the page shows lives in the URL, so a link or a
+   * refresh opens the same view:
+   *   ?tab=today&q=ahmed&status=pending&from=2026-10-01&to=2026-10-31
+   *    &services=Oil%20Change,Engine&customer=ali&booking=B-001
+   */
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const activeTab = BOOKING_FILTER_TABS.some((tab) => tab.key === requestedTab)
+    ? requestedTab
+    : 'all';
+  const search = searchParams.get('q') ?? '';
+  const selectedBookingId = searchParams.get('booking');
+
+  const advancedFilters = useMemo(() => {
+    const filters = {
+      search: searchParams.get('customer') ?? '',
+      services: searchParams.get('services')?.split(',').filter(Boolean) ?? [],
+      status: searchParams.get('status') ?? '',
+      dateFrom: searchParams.get('from') ?? '',
+      dateTo: searchParams.get('to') ?? '',
+    };
+    const anySet =
+      filters.search ||
+      filters.services.length ||
+      filters.status ||
+      filters.dateFrom ||
+      filters.dateTo;
+    return anySet ? filters : null;
+  }, [searchParams]);
+
+  /**
+   * Changes several URL values in ONE update (separate calls in the same click can
+   * overwrite each other). null / '' removes the key. Filter changes go back to page 1.
+   */
+  const updateParams = useCallback(
+    (changes, { resetPage = false, addToHistory = false } = {}) => {
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          Object.entries(changes).forEach(([key, value]) => {
+            if (value == null || value === '') next.delete(key);
+            else next.set(key, String(value));
+          });
+          if (resetPage) next.delete('page');
+          return next;
+        },
+        { replace: !addToHistory }
+      );
+    },
+    [setSearchParams]
+  );
 
   // ---- Drawer state ----
   const [filterOpen, setFilterOpen] = useState(false);
-  const [selectedBooking, setSelectedBooking] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
+
+  const bookingFromList = selectedBookingId
+    ? (bookings.find((booking) => String(booking.id) === selectedBookingId) ?? null)
+    : null;
+
+  // The list sends fewer fields than GET /Workshop/bookings/{id} (car, services, totals),
+  // and ?booking=13 may point to a booking not in the loaded list. So opening a booking
+  // always loads its full details; the list row is shown until they arrive.
+  const [fetchedBooking, setFetchedBooking] = useState(null);
+  useEffect(() => {
+    if (!selectedBookingId) return undefined;
+    if (fetchedBooking && String(fetchedBooking.id) === selectedBookingId) return undefined;
+
+    let cancelled = false;
+    getBooking(selectedBookingId)
+      .then((result) => {
+        const raw = result?.data ?? result;
+        if (!cancelled && raw && typeof raw === 'object') setFetchedBooking(normalizeBooking(raw));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        notify.error(err, 'booking.load');
+        // Keep the drawer open with the list row if there is one.
+        if (!bookingFromList) updateParams({ booking: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- notify/updateParams are stable enough here
+  }, [selectedBookingId]);
+
+  const details =
+    fetchedBooking && String(fetchedBooking.id) === selectedBookingId ? fetchedBooking : null;
+  // Details win over the list row; the list row fills anything the details lack.
+  // The list's status wins: it is updated right away when the status is changed or cancelled.
+  const selectedBooking =
+    bookingFromList || details
+      ? {
+          ...bookingFromList,
+          ...details,
+          ...(bookingFromList && { status: bookingFromList.status }),
+        }
+      : null;
+  // Opening a booking adds a history entry, so the browser's Back button closes it.
+  const openBooking = (booking) => updateParams({ booking: booking.id }, { addToHistory: true });
+  const closeBooking = () => updateParams({ booking: null });
 
   const filtered = useMemo(
     () => filterBookings(bookings, { tab: activeTab, search, advanced: advancedFilters }),
     [bookings, activeTab, search, advancedFilters]
   );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / BOOKINGS_PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPageSafe = Math.min(currentPage, totalPages);
-  const paginated = filtered.slice(
-    (currentPageSafe - 1) * BOOKINGS_PAGE_SIZE,
-    currentPageSafe * BOOKINGS_PAGE_SIZE
-  );
+  const paginated = filtered.slice((currentPageSafe - 1) * pageSize, currentPageSafe * pageSize);
 
   const handleApplyFilters = (filters) => {
-    setAdvancedFilters(filters);
-    setCurrentPage(1);
+    updateParams(
+      {
+        customer: filters.search?.trim(),
+        services: filters.services?.length ? filters.services.join(',') : null,
+        status: filters.status,
+        from: filters.dateFrom,
+        to: filters.dateTo,
+      },
+      { resetPage: true }
+    );
   };
 
+  const isFiltering = Boolean(search || activeTab !== 'all' || advancedFilters);
+  const clearAllFilters = () =>
+    updateParams(
+      { tab: null, q: null, customer: null, services: null, status: null, from: null, to: null },
+      { resetPage: true }
+    );
+
   const handleClearFilters = () => {
-    setAdvancedFilters(null);
-    setCurrentPage(1);
+    updateParams(
+      { customer: null, services: null, status: null, from: null, to: null },
+      { resetPage: true }
+    );
   };
 
   // Check if advanced filters are active
@@ -78,10 +203,9 @@ export default function BookingsPage() {
           {BOOKING_FILTER_TABS.map((tab) => (
             <button
               key={tab.key}
-              onClick={() => {
-                setActiveTab(tab.key);
-                setCurrentPage(1);
-              }}
+              onClick={() =>
+                updateParams({ tab: tab.key === 'all' ? null : tab.key }, { resetPage: true })
+              }
               className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                 activeTab === tab.key
                   ? 'border-[#1C1712] bg-[#1C1712] text-white'
@@ -124,10 +248,7 @@ export default function BookingsPage() {
           <input
             type="text"
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setCurrentPage(1);
-            }}
+            onChange={(e) => updateParams({ q: e.target.value }, { resetPage: true })}
             placeholder={t('search', { defaultValue: 'Search bookings...' })}
             className="w-full rounded-lg border border-gray-200 bg-white py-2 pr-3 pl-9 text-sm text-gray-900 placeholder:text-gray-400 focus:border-[#0E5C5B] focus:ring-2 focus:ring-[#0E5C5B]/10 focus:outline-none"
           />
@@ -136,39 +257,84 @@ export default function BookingsPage() {
 
       {/* ============ TABLE ============ */}
       <div
-        className="flex-1 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm"
+        className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm"
         style={{ borderRadius: '16px' }}
       >
-        <div className="h-full overflow-x-auto">
-          <table className="w-full min-w-[900px]">
+        <div className="overflow-x-auto">
+          <table className={paginated.length ? 'w-full min-w-[900px]' : 'w-full'}>
             <thead className="border-b border-gray-100 bg-gray-50/50">
               <tr>
                 {[
-                  'Booking ID',
-                  'Customer',
-                  'Vehicle',
-                  'Service',
-                  'Technician',
-                  'Date/Time',
-                  'Status',
-                  'Actions',
-                ].map((header) => (
+                  ['booking', 'Booking'],
+                  ['customer', 'Customer'],
+                  ['vehicle', 'Vehicle'],
+                  ['service', 'Service'],
+                  ['datetime', 'Date/Time'],
+                  ['status', 'Status'],
+                  ['actions', 'Actions'],
+                ].map(([key, fallback]) => (
                   <th
-                    key={header}
+                    key={key}
                     className={`px-4 py-3 text-xs font-semibold tracking-wide text-[#5A6968] uppercase ${
-                      header === 'Actions' ? 'text-right' : 'text-left'
+                      key === 'actions' ? 'text-end' : 'text-start'
                     }`}
                   >
-                    {header}
+                    {t(`columns.${key}`, { defaultValue: fallback })}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {paginated.length === 0 ? (
+              {loading && bookings.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-16 text-center text-sm text-gray-400">
-                    {t('noResults', { defaultValue: 'No bookings found.' })}
+                  <td colSpan={7}>
+                    <LoadingScreen variant="section" />
+                  </td>
+                </tr>
+              ) : error && bookings.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-10 text-center">
+                    <p className="text-sm text-red-600">{getErrorMessage(error, 'booking.load')}</p>
+                    <button
+                      type="button"
+                      onClick={() => refresh()}
+                      className="mt-3 rounded-lg border border-[#E8E2D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#5A5045] hover:bg-[#F2EDE4]"
+                    >
+                      {t('retry', { defaultValue: 'Try again' })}
+                    </button>
+                  </td>
+                </tr>
+              ) : paginated.length === 0 ? (
+                <tr>
+                  <td colSpan={7}>
+                    {isFiltering ? (
+                      <EmptyState
+                        icon={<Search />}
+                        title={t('empty.noMatchTitle', {
+                          defaultValue: 'No bookings match your filters',
+                        })}
+                        description={t('empty.noMatchDescription', {
+                          defaultValue: 'Try another search, tab or filter.',
+                        })}
+                        action={
+                          <button
+                            type="button"
+                            onClick={clearAllFilters}
+                            className="rounded-lg border border-[#E8E2D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#5A5045] hover:bg-[#F2EDE4]"
+                          >
+                            {t('empty.clearAll', { defaultValue: 'Clear search and filters' })}
+                          </button>
+                        }
+                      />
+                    ) : (
+                      <EmptyState
+                        icon={<CalendarX2 />}
+                        title={t('empty.title', { defaultValue: 'No bookings yet' })}
+                        description={t('empty.description', {
+                          defaultValue: 'New bookings from customers will appear here.',
+                        })}
+                      />
+                    )}
                   </td>
                 </tr>
               ) : (
@@ -177,8 +343,9 @@ export default function BookingsPage() {
                     key={booking.id}
                     className="border-b border-gray-50 transition-colors last:border-0 hover:bg-gray-50/50"
                   >
-                    <td className="px-4 py-3.5 text-sm font-medium text-[#5A6968]">
-                      #{booking.id}
+                    <td className="px-4 py-3.5 text-sm font-medium whitespace-nowrap text-[#5A6968]">
+                      {/* e.g. WRSH-261009-474; the numeric id only if the API sent no number */}
+                      {booking.number || `#${booking.id}`}
                     </td>
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-2.5">
@@ -195,19 +362,6 @@ export default function BookingsPage() {
                     </td>
                     <td className="px-4 py-3.5 text-sm text-[#15201F]">{booking.vehicle}</td>
                     <td className="px-4 py-3.5 text-sm text-[#15201F]">{booking.service}</td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-2.5">
-                        <Avatar
-                          initials={booking.technician.initials}
-                          name={booking.technician.name}
-                          color={booking.technician.avatarColor}
-                          size={32}
-                        />
-                        <span className="text-sm font-medium text-[#15201F]">
-                          {booking.technician.name}
-                        </span>
-                      </div>
-                    </td>
                     <td className="px-4 py-3.5 text-sm text-[#15201F]">
                       <div>
                         <p>{formatBookingDate(booking.date)}</p>
@@ -229,7 +383,7 @@ export default function BookingsPage() {
                           </button>
                         )}
                         <button
-                          onClick={() => setSelectedBooking(booking)}
+                          onClick={() => openBooking(booking)}
                           className="rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
                           aria-label="View details"
                         >
@@ -242,12 +396,16 @@ export default function BookingsPage() {
               )}
             </tbody>
           </table>
+        </div>
 
+        {filtered.length > 0 && (
           <Pagination
             currentPage={currentPageSafe}
             totalItems={filtered.length}
-            pageSize={BOOKINGS_PAGE_SIZE}
+            pageSize={pageSize}
             onPageChange={setCurrentPage}
+            pageSizeOptions={PAGE_SIZE_OPTIONS}
+            onPageSizeChange={setPageSize}
             labels={{
               showing: t('showing', { defaultValue: 'Showing' }),
               of: t('of', { defaultValue: 'of' }),
@@ -255,49 +413,6 @@ export default function BookingsPage() {
               next: t('nextPage', { defaultValue: 'Next page' }),
             }}
           />
-        </div>
-
-        {false && (
-          <div className="flex items-center justify-between border-t border-gray-100 px-4 py-3">
-            <p className="text-xs text-[#5A6968]">
-              {t('showing', { defaultValue: 'Showing' })}{' '}
-              <span className="font-semibold text-[#15201F]">
-                {filtered.length === 0 ? 0 : (currentPageSafe - 1) * BOOKINGS_PAGE_SIZE + 1}–
-                {Math.min(currentPageSafe * BOOKINGS_PAGE_SIZE, filtered.length)}
-              </span>{' '}
-              {t('of', { defaultValue: 'of' })}{' '}
-              <span className="font-semibold text-[#15201F]">{filtered.length}</span>
-            </p>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPageSafe === 1}
-                className="rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <button
-                  key={page}
-                  onClick={() => setCurrentPage(page)}
-                  className={`flex h-7 w-7 items-center justify-center rounded-md text-xs font-semibold transition-colors ${
-                    currentPageSafe === page
-                      ? 'bg-[#0E5C5B] text-white'
-                      : 'text-gray-600 hover:bg-gray-100'
-                  }`}
-                >
-                  {page}
-                </button>
-              ))}
-              <button
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                disabled={currentPageSafe === totalPages}
-                className="rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
         )}
       </div>
 
@@ -306,19 +421,26 @@ export default function BookingsPage() {
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
         onApply={handleApplyFilters}
+        value={advancedFilters}
       />
       <BookingDetailsDrawer
         open={!!selectedBooking}
-        onClose={() => setSelectedBooking(null)}
+        onClose={closeBooking}
         booking={selectedBooking}
       />
       <CancelBookingModal
         open={Boolean(cancelTarget)}
         itemName={cancelTarget ? `#${cancelTarget.id}` : ''}
         onClose={() => setCancelTarget(null)}
-        onConfirm={() => {
-          cancelBooking(cancelTarget.id);
-          setCancelTarget(null);
+        onConfirm={async () => {
+          try {
+            await cancelBooking(cancelTarget.id);
+            notify.success('bookingCancelled');
+          } catch (err) {
+            notify.error(err, 'booking.cancel');
+          } finally {
+            setCancelTarget(null);
+          }
         }}
       />
     </div>
