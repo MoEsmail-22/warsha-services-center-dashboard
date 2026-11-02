@@ -1,48 +1,35 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Clock3, Plus, Trash2 } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { useAppTranslation } from '@/hooks/useAppTranslation';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNotify } from '@/hooks/useNotify';
-import { Button, Card, Input, Modal, Table, TBody, TD, TH, THead, TR } from '@/components/ui';
+import {
+  Button,
+  Card,
+  createTimeRange,
+  HOUR,
+  LoadingScreen,
+  Modal,
+  Table,
+  TBody,
+  TD,
+  TH,
+  THead,
+  TimeRangePicker,
+  timeRangeOf,
+  TR,
+} from '@/components/ui';
 import { EmptyState } from '@/components/widgets/EmptyState';
-import { clearWorkshopBusy, setWorkshopBusy, toBusyPayload } from '@/API/busyApi';
+import { useErrorMessage } from '@/hooks/useErrorMessage';
+import { clearWorkshopBusy, getWorkshopBusy, setWorkshopBusy } from '@/API/busyApi';
 
-const EMPTY_FORM = {
-  startAt: '',
-  endAt: '',
-};
-const BUSY_TIMES_STORAGE_KEY = 'workshop_busy_times';
-
-function loadBusyTimes(storageKey) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
-    if (!Array.isArray(saved)) return [];
-
-    return saved
-      .map((item) => {
-        // Older entries stored a start time plus a duration in hours.
-        if (item?.startAt && item?.durationHours) {
-          const start = new Date(item.startAt);
-          return {
-            id: item.id,
-            busyFrom: start.toISOString(),
-            busyUntil: new Date(start.getTime() + item.durationHours * 3600000).toISOString(),
-          };
-        }
-        return item;
-      })
-      .filter(
-        (item) =>
-          item &&
-          typeof item.id === 'string' &&
-          Date.parse(item.busyUntil) > Date.parse(item.busyFrom)
-      );
-  } catch {
-    return [];
-  }
-}
+// Quick lengths for the "For how long?" buttons.
+const BUSY_PRESETS = [30, HOUR, 2 * HOUR, 4 * HOUR, 'restOfDay'];
+const newBusyRange = () => createTimeRange({ duration: HOUR });
+// Older versions kept a copy of the busy period in the browser; it's removed on load.
+const OLD_STORAGE_KEY = 'workshop_busy_times';
 
 function formatDate(value, language) {
   const date = new Date(value);
@@ -50,7 +37,12 @@ function formatDate(value, language) {
 
   return {
     date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date),
-    time: new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(date),
+    // 12-hour with AM/PM (ص/م in Arabic), e.g. 1:23 AM.
+    time: new Intl.DateTimeFormat(locale, {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    }).format(date),
   };
 }
 
@@ -59,18 +51,19 @@ export default function BusyTime() {
   const { isRTL, lang } = useLanguage();
   const { user } = useAuth();
   const location = useLocation();
-  const workshopKey = user?.workshopId ?? user?.id ?? user?.userId ?? user?.email ?? 'unknown';
-  const storageKey = `${BUSY_TIMES_STORAGE_KEY}:${workshopKey}`;
   const busyText = (key, defaultValue) => t(`busyTime.${key}`, { defaultValue });
   const notify = useNotify();
-  const [busyTimes, setBusyTimes] = useState(() => loadBusyTimes(storageKey));
-  const [form, setForm] = useState(EMPTY_FORM);
+  const { getErrorMessage } = useErrorMessage();
+  // GET /Workshop/busy: the current busy period (an empty list when not busy).
+  const [busyTimes, setBusyTimes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [form, setForm] = useState(newBusyRange);
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [removingId, setRemovingId] = useState(null);
 
-  const isFormValid =
-    form.startAt !== '' && form.endAt !== '' && new Date(form.endAt) > new Date(form.startAt);
+  const isFormValid = Boolean(timeRangeOf(form)?.end);
 
   useEffect(() => {
     if (location.hash === '#busy-time') {
@@ -78,18 +71,35 @@ export default function BusyTime() {
     }
   }, [location.hash]);
 
-  useEffect(() => {
+  // silent: refresh after saving or removing, without the loading state.
+  const loadBusyTimes = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
+    setLoadError(null);
     try {
-      localStorage.setItem(storageKey, JSON.stringify(busyTimes));
-    } catch {
-      // Keep the table usable when browser storage is unavailable.
+      setBusyTimes(await getWorkshopBusy());
+    } catch (error) {
+      if (!silent) setLoadError(error);
+    } finally {
+      setLoading(false);
     }
-  }, [busyTimes, storageKey]);
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    loadBusyTimes();
+    try {
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith(OLD_STORAGE_KEY))
+        .forEach((key) => localStorage.removeItem(key));
+    } catch {
+      // Storage unavailable: nothing to clean up.
+    }
+  }, [user, loadBusyTimes]);
 
   const closeModal = () => {
     if (saving) return;
     setModalOpen(false);
-    setForm(EMPTY_FORM);
+    setForm(newBusyRange());
   };
 
   const addBusyTime = async (event) => {
@@ -99,14 +109,14 @@ export default function BusyTime() {
     setSaving(true);
 
     try {
-      await setWorkshopBusy(form);
-
-      // The API keeps one busy period per workshop and has no GET, so the table
-      // holds a local copy of the latest one.
-      setBusyTimes([{ id: `${Date.now()}-${Math.random()}`, ...toBusyPayload(form) }]);
+      // "Now" means the moment of saving, not when the window was opened.
+      const { start, end } = timeRangeOf(form);
+      const period = { startAt: start, endAt: end };
+      await setWorkshopBusy(period);
       setModalOpen(false);
-      setForm(EMPTY_FORM);
+      setForm(newBusyRange());
       notify.success('busySet');
+      await loadBusyTimes({ silent: true });
     } catch (error) {
       // The dialog stays open so the user can fix the times and retry.
       notify.error(error, 'busy.set');
@@ -124,6 +134,7 @@ export default function BusyTime() {
       await clearWorkshopBusy();
       setBusyTimes((current) => current.filter((item) => item.id !== id));
       notify.success('busyRemoved');
+      await loadBusyTimes({ silent: true });
     } catch (error) {
       notify.error(error, 'busy.remove');
     } finally {
@@ -131,8 +142,9 @@ export default function BusyTime() {
     }
   };
 
-  const updateField = (field, value) => {
-    setForm((current) => ({ ...current, [field]: value }));
+  const openModal = () => {
+    setForm(newBusyRange());
+    setModalOpen(true);
   };
 
   return (
@@ -153,7 +165,7 @@ export default function BusyTime() {
             </p>
           </div>
         </div>
-        <Button onClick={() => setModalOpen(true)} className="gap-2 self-start sm:self-auto">
+        <Button onClick={openModal} className="gap-2 self-start sm:self-auto">
           <Plus className="h-4 w-4" />
           {busyText('add', 'Add busy time')}
         </Button>
@@ -179,7 +191,29 @@ export default function BusyTime() {
               </TR>
             </THead>
             <TBody>
-              {busyTimes.length === 0 ? (
+              {loading ? (
+                <TR>
+                  <TD colSpan={4}>
+                    <LoadingScreen variant="section" />
+                  </TD>
+                </TR>
+              ) : loadError ? (
+                <TR>
+                  <TD colSpan={4} className="py-10 text-center">
+                    <p className="text-sm text-red-600">
+                      {getErrorMessage(loadError, 'busy.load')}
+                    </p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-3"
+                      onClick={() => loadBusyTimes()}
+                    >
+                      {busyText('retry', 'Try again')}
+                    </Button>
+                  </TD>
+                </TR>
+              ) : busyTimes.length === 0 ? (
                 <TR>
                   <TD colSpan={4}>
                     <EmptyState
@@ -261,23 +295,13 @@ export default function BusyTime() {
           </>
         }
       >
-        <form id="busy-time-form" onSubmit={addBusyTime} className="grid gap-4 sm:grid-cols-2">
-          <Input
-            id="busy-time-start-at"
-            type="datetime-local"
-            label={busyText('fields.startAt', 'Starts at')}
-            value={form.startAt}
-            onChange={(event) => updateField('startAt', event.target.value)}
-            required
-          />
-          <Input
-            id="busy-time-end-at"
-            type="datetime-local"
-            min={form.startAt || undefined}
-            label={busyText('fields.endAt', 'Ends at')}
-            value={form.endAt}
-            onChange={(event) => updateField('endAt', event.target.value)}
-            required
+        <form id="busy-time-form" onSubmit={addBusyTime}>
+          <TimeRangePicker
+            id="busy"
+            value={form}
+            onChange={setForm}
+            presets={BUSY_PRESETS}
+            summaryLabel={busyText('summary', 'Busy')}
           />
         </form>
       </Modal>

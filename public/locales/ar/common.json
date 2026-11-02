@@ -71,7 +71,12 @@
     "passwordMismatch": "كلمتا المرور غير متطابقتين",
     "passwordTooShort": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل",
     "pendingVerification": "تم إنشاء الحساب. يجب أن يوثّقه أحد المسؤولين قبل أن تتمكن من تسجيل الدخول.",
-    "goToLogin": "الذهاب لتسجيل الدخول"
+    "goToLogin": "الذهاب لتسجيل الدخول",
+    "addressEn": "العنوان (بالإنجليزية)",
+    "addressAr": "العنوان (بالعربية)",
+    "addressEnRequired": "العنوان مطلوب",
+    "addressArRequired": "العنوان بالعربية مطلوب",
+    "phone": "رقم الهاتف"
   },
   "trends": {
     "vsYesterday": "عن الأمس",
@@ -133,12 +138,19 @@
     "newBookings_few": "{{count}} طلبات حجز جديدة",
     "newBookings_many": "{{count}} طلب حجز جديد",
     "newBookings_other": "{{count}} طلب حجز جديد",
-    "bookingCancelled": "تم إلغاء الحجز",
-    "bookingStatusChanged": "تم تحديث حالة الحجز",
     "quoteSent": "تم إرسال عرض السعر للعميل",
     "voucherRedeemed": "تم استخدام القسيمة",
     "offerDeleted": "تم حذف العرض",
-    "imageUploaded": "تم تحديث صورة الورشة"
+    "imageUploaded": "تم تحديث صورة الورشة",
+    "carBrandAdded": "تمت إضافة ماركة السيارة",
+    "carBrandRemoved": "تم حذف ماركة السيارة",
+    "desktopNotificationsOn": "تم تفعيل إشعارات سطح المكتب",
+    "bookingAccepted": "تم قبول الحجز",
+    "bookingRejected": "تم رفض طلب الحجز",
+    "jobStageChanged": "تم تحديث مرحلة العمل",
+    "quoteUpdated": "تم تحديث عرض السعر",
+    "cashCollected": "تم تسجيل الدفع النقدي",
+    "offerUpdated": "تم تحديث العرض"
   },
   "notificationsPanel": {
     "title": "الإشعارات",
@@ -152,11 +164,66 @@
     "newCount_two": "لديك إشعاران جديدان",
     "newCount_few": "لديك {{count}} إشعارات جديدة",
     "newCount_many": "لديك {{count}} إشعاراً جديداً",
-    "newCount_other": "لديك {{count}} إشعار جديد"
+    "newCount_other": "لديك {{count}} إشعار جديد",
+    "desktop": {
+      "enable": "تفعيل إشعارات سطح المكتب",
+      "enableHint": "تلقَّ تنبيهات بالحجوزات والإشعارات الجديدة أثناء وجود هذه الصفحة في الخلفية.",
+      "blocked": "إشعارات سطح المكتب محظورة. للسماح بها، اضغط على أيقونة القفل بجوار شريط العنوان."
+    },
+    "sound": {
+      "turnOn": "تشغيل الصوت",
+      "turnOff": "إيقاف الصوت"
+    }
   },
   "toast": {
     "success": "تم بنجاح",
     "error": "حدث خطأ",
     "notification": "إشعار جديد"
+  },
+  "timeRange": {
+    "starts": "يبدأ",
+    "now": "الآن",
+    "later": "لاحقًا",
+    "date": "التاريخ",
+    "time": "الوقت",
+    "howLong": "لمدة كم؟",
+    "endDate": "حتى تاريخ",
+    "endTime": "حتى الساعة",
+    "minutes_zero": "{{count}} دقيقة",
+    "minutes_one": "دقيقة",
+    "minutes_two": "دقيقتان",
+    "minutes_few": "{{count}} دقائق",
+    "minutes_many": "{{count}} دقيقة",
+    "minutes_other": "{{count}} دقيقة",
+    "hours_zero": "{{count}} ساعة",
+    "hours_one": "ساعة",
+    "hours_two": "ساعتان",
+    "hours_few": "{{count}} ساعات",
+    "hours_many": "{{count}} ساعة",
+    "hours_other": "{{count}} ساعة",
+    "days_zero": "{{count}} يوم",
+    "days_one": "يوم",
+    "days_two": "يومان",
+    "days_few": "{{count}} أيام",
+    "days_many": "{{count}} يومًا",
+    "days_other": "{{count}} يوم",
+    "weeks_zero": "{{count}} أسبوع",
+    "weeks_one": "أسبوع",
+    "weeks_two": "أسبوعان",
+    "weeks_few": "{{count}} أسابيع",
+    "weeks_many": "{{count}} أسبوعًا",
+    "weeks_other": "{{count}} أسبوع",
+    "month": "شهر",
+    "restOfDay": "باقي اليوم",
+    "custom": "مخصص",
+    "summary": "من",
+    "invalidRange": "اختر وقت انتهاء بعد وقت البدء."
+  },
+  "placeholders": {
+    "workshopName": "مثال: مركز الأمل لصيانة السيارات",
+    "email": "you@example.com",
+    "phone": "01012345678",
+    "addressEn": "e.g. 25 Tahrir St, Dokki, Giza",
+    "addressAr": "مثال: ٢٥ شارع التحرير، الدقي، الجيزة"
   }
 }

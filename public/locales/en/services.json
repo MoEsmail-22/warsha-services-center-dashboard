@@ -69,10 +69,6 @@
     "modal": {
       "title": "Set as busy"
     },
-    "fields": {
-      "startAt": "Starts at",
-      "endAt": "Ends at"
-    },
     "units": {
       "hour": "hour",
       "hours": "hours"
@@ -82,7 +78,9 @@
       "delete": "Remove busy time"
     },
     "saving": "Saving…",
-    "emptyDescription": "Customers can book you anytime during your working hours."
+    "emptyDescription": "Customers can book you anytime during your working hours.",
+    "summary": "Busy",
+    "retry": "Try again"
   },
   "offers": {
     "title": "Offers",
@@ -98,21 +96,27 @@
       "actions": "Actions"
     },
     "modal": {
-      "title": "Add an offer"
+      "title": "Add an offer",
+      "editTitle": "Edit offer"
     },
     "fields": {
       "service": "Service",
       "selectService": "Choose a service",
+      "selectAllServices": "Apply to all services",
       "discountPercentage": "Discount percentage",
-      "startAt": "Starts at",
-      "endAt": "Ends at"
+      "selectAllServicesHint": "The discount applies to every service in your workshop.",
+      "howLong": "How long does it run?",
+      "runs": "Offer runs",
+      "discountPlaceholder": "e.g. 15"
     },
     "actions": {
       "cancel": "Cancel",
       "delete": "Delete offer",
-      "retry": "Try again"
+      "retry": "Try again",
+      "edit": "Edit offer"
     },
     "noServices": "Add a service first to create an offer.",
+    "allServices": "All services",
     "saving": "Saving…",
     "emptyDescription": "Create a discount on a service for a set time.",
     "delete": {
@@ -120,7 +124,8 @@
       "confirm": "Delete",
       "message": "Delete the {{discount}}% offer on {{service}}? Customers will stop seeing it."
     },
-    "deleting": "Deleting…"
+    "deleting": "Deleting…",
+    "saveChanges": "Save changes"
   },
   "emptyDescription": "Add the services you offer so customers can book them.",
   "vehicleCatalog": {
@@ -129,12 +134,7 @@
     "addBrand": "Add brand",
     "table": {
       "brand": "Brand",
-      "status": "Status",
       "actions": "Actions"
-    },
-    "status": {
-      "active": "Active",
-      "inactive": "Inactive"
     },
     "modal": {
       "title": "Add a vehicle brand",
@@ -148,9 +148,22 @@
     },
     "actions": {
       "cancel": "Cancel",
-      "deleteBrand": "Delete {{brand}}"
+      "deleteBrand": "Delete {{brand}}",
+      "adding": "Adding…"
     },
     "noBrands": "No brands found.",
-    "emptyDescription": "Add the car brands your workshop services."
+    "emptyDescription": "Add the car brands your workshop services.",
+    "loadingBrands": "Loading brands…",
+    "loadError": "Couldn't load the brand list.",
+    "retry": "Try again"
+  },
+  "placeholders": {
+    "nameEn": "e.g. Oil Change",
+    "nameAr": "مثال: تغيير الزيت",
+    "minPricing": "e.g. 200",
+    "maxPricing": "e.g. 500",
+    "duration": "e.g. 60",
+    "descriptionEn": "What's included in this service?",
+    "descriptionAr": "ماذا تشمل هذه الخدمة؟"
   }
 }

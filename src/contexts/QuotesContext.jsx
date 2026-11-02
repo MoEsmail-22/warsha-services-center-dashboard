@@ -10,11 +10,11 @@
  * through JobsContext until the Jobs board is connected to the API.
  */
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { createQuote, getQuotes } from '@/API/quotesApi';
+import { collectQuoteCash, createQuote, getQuotes, updateQuote } from '@/API/quotesApi';
+import { syncRecommendations } from '@/API/recommendationsApi';
 import { isDemoMode } from '@/API/client';
 import { normalizeQuote } from '@/utils/normalizeQuote';
 import { useAuth } from './AuthContext';
-import { useJobs } from './JobsContext';
 import { usePolling } from '@/hooks/usePolling';
 import { POLLING } from '@/constants/polling';
 
@@ -29,27 +29,12 @@ function readQuoteRows(result) {
   return Array.isArray(rows) ? rows : [];
 }
 
-/** The API has a single "note" field, so recommendations are written into it. */
-function buildNote(futureRepairs) {
-  const lines = futureRepairs
-    .filter((repair) => repair.description)
-    .map((repair) =>
-      repair.remainingKm != null
-        ? `- ${repair.description} (in ${repair.remainingKm} km)`
-        : `- ${repair.description}`
-    );
-  return lines.length ? `Recommendations:\n${lines.join('\n')}` : '';
-}
-
 export function QuotesProvider({ children }) {
   const { user } = useAuth();
-  const { workflowQuotes, sendWorkflowQuote } = useJobs();
-
   const [apiQuotes, setApiQuotes] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [lineItems, setLineItems] = useState(createDefaultLineItems);
-  const [activeWorkflowQuoteId, setActiveWorkflowQuoteId] = useState(null);
 
   const enabled = Boolean(user) && !isDemoMode();
 
@@ -81,7 +66,8 @@ export function QuotesProvider({ children }) {
     async () => {
       if (!(await refresh({ silent: true }))) throw new Error('Quotes check failed');
     },
-    { ...POLLING.bookings, enabled }
+    // Like the bookings: keeps checking while the tab is in the background too.
+    { ...POLLING.quotes, enabled, runWhenHidden: true }
   );
 
   const addLineItem = () => {
@@ -108,41 +94,60 @@ export function QuotesProvider({ children }) {
   };
 
   /**
-   * Sends the quote being built. For a booking: posts it to the API and reloads
-   * the list. For a Jobs board draft: uses the Jobs board's own flow.
+   * Sends the quote being built for a booking (POST) and reloads the list.
    * Throws if the request fails, so the page can show the error.
    */
-  const sendQuote = async ({ bookingId, futureRepairs = [] }) => {
-    if (activeWorkflowQuoteId) {
-      const sentQuote = sendWorkflowQuote(activeWorkflowQuoteId, lineItems, futureRepairs);
-      if (sentQuote) {
-        setActiveWorkflowQuoteId(null);
-        setLineItems(createDefaultLineItems());
-      }
-      return sentQuote;
-    }
-
+  const sendQuote = async ({ bookingId, note = '', recommendations = [] }) => {
     const items = lineItems
       .filter((item) => item.label.trim() && Number(item.amount) > 0)
       .map((item) => ({ description: item.label, price: item.amount }));
 
-    const result = await createQuote(bookingId, { items, note: buildNote(futureRepairs) });
+    // The note is optional: null when empty.
+    const result = await createQuote(bookingId, { items, note: note || null });
+    // Then the recommendations (POST /Workshop/recommendations, one per row). The quote is
+    // already sent, so a failed one is reported back instead of throwing.
+    const recommendationsFailed = await syncRecommendations(bookingId, recommendations);
     setLineItems(createDefaultLineItems());
     await refresh();
-    return result;
+    return { result, recommendationsFailed };
   };
 
-  const editWorkflowQuote = (quoteId) => {
-    const quote = workflowQuotes.find((item) => item.id === quoteId && item.status === 'draft');
-    if (!quote) return null;
-    setActiveWorkflowQuoteId(quote.id);
-    setLineItems(quote.lineItems.map((item) => ({ ...item })));
-    return quote;
+  /**
+   * Saves changes to a quote that's still waiting for the customer (PUT) and reloads the list.
+   * `items` are { label, amount } rows, like the quote builder's. Throws if the request fails.
+   */
+  const editQuote = async (
+    quoteId,
+    { items, note = '', bookingId, recommendations, previousRecommendations = [] }
+  ) => {
+    const rows = items
+      .filter((item) => item.label.trim() && Number(item.amount) > 0)
+      .map((item) => ({ description: item.label, price: item.amount }));
+    const result = await updateQuote(quoteId, { items: rows, note: note || null });
+    // Recommendations follow the quote: new rows POST, changed PUT, removed DELETE.
+    const recommendationsFailed =
+      bookingId && recommendations
+        ? await syncRecommendations(bookingId, recommendations, previousRecommendations)
+        : 0;
+    await refresh({ silent: true });
+    return { result, recommendationsFailed };
+  };
+
+  /**
+   * Records that the customer paid an approved quote in cash (POST …/collect-cash) and
+   * reloads the list. Throws if the request fails.
+   */
+  const collectCash = async (quote) => {
+    const result = await collectQuoteCash(quote.bookingId, quote.id);
+    await refresh({ silent: true });
+    return result;
   };
 
   const total = lineItems.reduce((sum, item) => sum + (item.amount || 0), 0);
   const value = {
-    recentQuotes: [...workflowQuotes, ...apiQuotes],
+    editQuote,
+    collectCash,
+    recentQuotes: apiQuotes,
     loading,
     error,
     refresh,
@@ -153,8 +158,6 @@ export function QuotesProvider({ children }) {
     removeLineItem,
     replaceLineItems,
     sendQuote,
-    editWorkflowQuote,
-    activeWorkflowQuoteId,
   };
 
   return <QuotesContext.Provider value={value}>{children}</QuotesContext.Provider>;

@@ -6,23 +6,21 @@
   "customerName": "Customer name",
   "customerPlaceholder": "Search or enter name",
   "vehicle": "Vehicle",
-  "bookingId": "Booking ID",
   "lineItems": "Line items",
   "items": "items",
   "itemPlaceholder": "Service description",
-  "noItems": "No line items yet. Click \"Add line item\" to start.",
+  "noItems": "No extra work yet. Click \"Add line item\" to add one.",
   "addLineItem": "Add line item",
+  "notes": "Notes",
+  "notesSubtitle": "Optional notes or details to share with the customer.",
+  "notePlaceholder": "Notes or details for the customer",
   "futureRepairs": "Future repairs or recommendations",
-  "futureRepairsSubtitle": "Optional suggestions to share with the customer.",
-  "optional": "Optional",
-  "futureRepairPlaceholder": "Recommended repair or suggestion",
-  "remainingKmPlaceholder": "Remaining km",
+  "futureRepairsSubtitle": "Optional suggestions sent to the customer with the quote.",
   "addFutureRepair": "Add recommendation",
   "removeFutureRepair": "Remove suggestion",
+  "optional": "Optional",
   "total": "Total",
   "sendToCustomer": "Send to customer",
-  "editDraft": "Edit draft",
-  "editingDiagnosticDraft": "Editing the quote created during diagnosis",
   "recentQuotes": "Recent quotes",
   "searchQuotes": "Search quotes...",
   "noQuotes": "No quotes found.",
@@ -37,5 +35,40 @@
   "booking": "Booking",
   "chooseBooking": "Choose a booking",
   "noBookingsToQuote": "No bookings with a job in progress",
-  "loadingServices": "Loading the booking's services…"
+  "loadingServices": "Loading the booking's services…",
+  "edit": {
+    "button": "Edit",
+    "title": "Edit quote",
+    "hint": "The customer sees the updated quote. You can edit it until they answer.",
+    "cancel": "Cancel",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "loadingLines": "Loading the quote lines…"
+  },
+  "collectCash": "Cash received",
+  "collecting": "Saving…",
+  "bookingServices": {
+    "title": "Already in the booking",
+    "hint": "The customer already booked these. They aren't part of the quote and can't be changed here.",
+    "subtotal": "Booking total"
+  },
+  "extras": {
+    "title": "Extra work",
+    "hint": "Optional. Only these are added to the booking for the customer to approve."
+  },
+  "quoteTotal": "Total",
+  "totalBreakdown": "Booking {{booking}} + extra work {{extra}}",
+  "totalBookingOnly": "Booking services only, no extra work",
+  "recommendation": {
+    "title": "Recommendation",
+    "titlePlaceholder": "e.g. Replace the front brake discs",
+    "priority": "Priority",
+    "details": "Details",
+    "detailsPlaceholder": "Details (optional), e.g. within the next 5,000 km",
+    "priorities": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    }
+  }
 }

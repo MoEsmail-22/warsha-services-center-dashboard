@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BadgePercent, Plus, Trash2 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { BadgePercent, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useAppTranslation } from '@/hooks/useAppTranslation';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -12,6 +13,8 @@ import { EmptyState } from '@/components/widgets/EmptyState';
 import {
   Button,
   Card,
+  createTimeRange,
+  DAY,
   Input,
   LoadingScreen,
   Modal,
@@ -21,30 +24,65 @@ import {
   TD,
   TH,
   THead,
+  TimeRangePicker,
+  timeRangeOf,
+  Toggle,
   TR,
+  WEEK,
 } from '@/components/ui';
-import { createOffer, deleteOffer, getOffers } from '@/API/offersApi';
+import { createOffer, deleteOffer, getOffers, updateOffer } from '@/API/offersApi';
+import { parseServerTime } from '@/utils/serverTime';
 
-const EMPTY_FORM = {
+// period: a TimeRangePicker value, turned into startAt / endAt when saving.
+const newOfferForm = () => ({
   serviceId: '',
+  allServices: false,
   discountPercentage: '',
-  startAt: '',
-  endAt: '',
-};
+  period: createTimeRange({ duration: WEEK, customEndIn: WEEK }),
+});
+const pad = (n) => String(n).padStart(2, '0');
+const dateInput = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const timeInput = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+/** The form for editing an offer: its service, discount and exact start / end (Custom). */
+function offerForm(offer) {
+  const start = parseServerTime(offer.startAt) ?? new Date();
+  const end = parseServerTime(offer.endAt) ?? new Date(start.getTime() + 7 * 86_400_000);
+  return {
+    serviceId: offer.serviceId == null ? '' : String(offer.serviceId),
+    allServices: offer.serviceId == null,
+    discountPercentage: String(offer.discountPercentage ?? ''),
+    period: {
+      startMode: 'later',
+      startDate: dateInput(start),
+      startTime: timeInput(start),
+      duration: 'custom',
+      endDate: dateInput(end),
+      endTime: timeInput(end),
+    },
+  };
+}
+// Quick lengths for the "How long does it run?" buttons.
+const OFFER_PRESETS = [DAY, 3 * DAY, WEEK, 2 * WEEK, 'month'];
 
 // Same header style as the Busy Mode table below
 const HEADER_CLASS = 'px-3 py-3 text-start text-xs font-semibold whitespace-nowrap text-[#5A6968]';
 
-/** "7 Oct 2026" on top, "10:00" underneath — keeps the date columns narrow. */
+/** "7 Oct 2026" on top, "10:00 am" underneath — keeps the date columns narrow. */
 function formatDate(value, language) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return { date: '—', time: '' };
+  // The API sends offer times in UTC without a zone: read as UTC.
+  const date = parseServerTime(value);
+  if (!date) return { date: '—', time: '' };
 
   const locale = language === 'ar' ? 'ar-EG' : 'en-GB';
 
   return {
     date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date),
-    time: new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(date),
+    time: new Intl.DateTimeFormat(locale, {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    }).format(date),
   };
 }
 
@@ -74,12 +112,43 @@ export default function Offers() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
-  const [form, setForm] = useState(EMPTY_FORM);
+  const [form, setForm] = useState(newOfferForm);
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  // The offer being edited lives in the URL (?editOffer=12); none = adding a new one.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const editOfferId = searchParams.get('editOffer');
+  const editingOffer = editOfferId
+    ? (offers.find((offer) => String(offer.id) === editOfferId) ?? null)
+    : null;
+  const setEditOfferId = (offerId) =>
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (offerId) next.set('editOffer', offerId);
+        else next.delete('editOffer');
+        return next;
+      },
+      { replace: true }
+    );
+  const openEdit = (offer) => {
+    setForm(offerForm(offer));
+    setEditOfferId(offer.id);
+    setModalOpen(true);
+  };
+
+  // A link with ?editOffer=12 opens that offer once the list has loaded.
+  useEffect(() => {
+    if (editingOffer && !modalOpen) {
+      setForm(offerForm(editingOffer));
+      setModalOpen(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the linked offer appears
+  }, [editingOffer?.id]);
 
   // ?offersPage=2&offersSize=20 — prefixed so it doesn't clash with the Services table.
   const { page, pageSize, setPage, setPageSize } = usePaginationParams('offers');
@@ -89,12 +158,10 @@ export default function Offers() {
 
   const hasServices = services.length > 0;
   const isFormValid =
-    form.serviceId !== '' &&
+    (form.allServices || form.serviceId !== '') &&
     Number(form.discountPercentage) > 0 &&
     Number(form.discountPercentage) <= 100 &&
-    form.startAt !== '' &&
-    form.endAt !== '' &&
-    new Date(form.endAt) > new Date(form.startAt);
+    Boolean(timeRangeOf(form.period)?.end);
 
   const loadOffers = useCallback(async () => {
     setLoading(true);
@@ -132,6 +199,8 @@ export default function Offers() {
   }, [modalOpen, services.length]);
 
   const serviceName = (offer) => {
+    if (offer.serviceId == null) return offerText('allServices', 'All services');
+
     const service = services.find((item) => String(item.id) === String(offer.serviceId));
     if (service) return service.name[lang] || service.name.en;
 
@@ -145,7 +214,8 @@ export default function Offers() {
   const closeModal = () => {
     if (saving) return;
     setModalOpen(false);
-    setForm(EMPTY_FORM);
+    setForm(newOfferForm());
+    setEditOfferId('');
   };
 
   const addOffer = async (event) => {
@@ -155,14 +225,19 @@ export default function Offers() {
     setSaving(true);
 
     try {
-      await createOffer(form);
+      // "Now" means the moment of saving.
+      const { start, end } = timeRangeOf(form.period);
+      const values = { ...form, startAt: start, endAt: end };
+      if (editingOffer) await updateOffer(editingOffer.id, values);
+      else await createOffer(values);
       setModalOpen(false);
-      setForm(EMPTY_FORM);
-      notify.success('offerCreated');
-      // Reload so the new offer shows with its backend ID.
+      setForm(newOfferForm());
+      setEditOfferId('');
+      notify.success(editingOffer ? 'offerUpdated' : 'offerCreated');
+      // Reload so the list shows what the backend saved.
       await loadOffers();
     } catch (error) {
-      notify.error(error, 'offer.create');
+      notify.error(error, editingOffer ? 'offer.update' : 'offer.create');
     } finally {
       setSaving(false);
     }
@@ -199,7 +274,14 @@ export default function Offers() {
             {offerText('subtitle', 'Manage service discounts and offer dates.')}
           </p>
         </div>
-        <Button onClick={() => setModalOpen(true)} className="gap-2 self-start sm:self-auto">
+        <Button
+          onClick={() => {
+            setForm(newOfferForm());
+            setEditOfferId('');
+            setModalOpen(true);
+          }}
+          className="gap-2 self-start sm:self-auto"
+        >
           <Plus className="h-4 w-4" />
           {offerText('addOffer', 'Add offer')}
         </Button>
@@ -270,6 +352,15 @@ export default function Offers() {
                     <TD className="px-3 py-3 text-end whitespace-nowrap">
                       <button
                         type="button"
+                        onClick={() => openEdit(offer)}
+                        className="rounded-lg p-2 text-gray-400 transition hover:bg-[#E8F1EF] hover:text-[#0E5C5B]"
+                        aria-label={offerText('actions.edit', 'Edit offer')}
+                        title={offerText('actions.edit', 'Edit offer')}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setDeleteTarget(offer)}
                         disabled={deleting}
                         className="rounded-lg p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
@@ -301,7 +392,11 @@ export default function Offers() {
       <Modal
         open={modalOpen}
         onClose={closeModal}
-        title={offerText('modal.title', 'Add an offer')}
+        title={
+          editingOffer
+            ? offerText('modal.editTitle', 'Edit offer')
+            : offerText('modal.title', 'Add an offer')
+        }
         footer={
           <>
             <Button type="button" variant="outline" onClick={closeModal} disabled={saving}>
@@ -312,55 +407,79 @@ export default function Offers() {
               form="add-offer-form"
               disabled={!hasServices || !isFormValid || saving}
             >
-              {saving ? offerText('saving', 'Saving…') : offerText('addOffer', 'Add offer')}
+              {saving
+                ? offerText('saving', 'Saving…')
+                : editingOffer
+                  ? offerText('saveChanges', 'Save changes')
+                  : offerText('addOffer', 'Add offer')}
             </Button>
           </>
         }
       >
         <form id="add-offer-form" onSubmit={addOffer} className="grid gap-4 sm:grid-cols-2">
-          <Select
-            id="offer-service"
-            label={offerText('fields.service', 'Service')}
-            value={form.serviceId}
-            onChange={(event) => updateField('serviceId', event.target.value)}
-            disabled={!hasServices}
-            required
+          {/* All services: a switch at the top of the form (the request then has no serviceId) */}
+          <div
+            className={`rounded-xl border px-4 py-3 transition-colors sm:col-span-2 ${
+              form.allServices ? 'border-[#0E5C5B] bg-[#F2F8F7]' : 'border-[#E8E2D8] bg-[#FBF8F3]'
+            }`}
           >
-            <option value="">{offerText('fields.selectService', 'Choose a service')}</option>
-            {services.map((service) => (
-              <option key={service.id} value={service.id}>
-                {service.name[lang] || service.name.en}
+            <Toggle
+              id="offer-all-services"
+              checked={form.allServices}
+              onChange={(checked) => updateField('allServices', checked)}
+              disabled={!hasServices}
+              label={offerText('fields.selectAllServices', 'Apply to all services')}
+              description={offerText(
+                'fields.selectAllServicesHint',
+                'The discount applies to every service in your workshop.'
+              )}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Select
+              id="offer-service"
+              label={offerText('fields.service', 'Service')}
+              value={form.allServices ? '' : form.serviceId}
+              onChange={(event) => updateField('serviceId', event.target.value)}
+              disabled={!hasServices || form.allServices}
+              required={!form.allServices}
+            >
+              <option value="">
+                {form.allServices
+                  ? offerText('allServices', 'All services')
+                  : offerText('fields.selectService', 'Choose a service')}
               </option>
-            ))}
-          </Select>
+              {services.map((service) => (
+                <option key={service.id} value={service.id}>
+                  {service.name[lang] || service.name.en}
+                </option>
+              ))}
+            </Select>
+          </div>
           <Input
             id="offer-discount-percentage"
             type="number"
             min="1"
             max="100"
-            step="0.01"
             label={offerText('fields.discountPercentage', 'Discount percentage')}
+            placeholder={offerText('fields.discountPlaceholder', 'e.g. 15')}
             value={form.discountPercentage}
             onChange={(event) => updateField('discountPercentage', event.target.value)}
             required
           />
-          <Input
-            id="offer-start-at"
-            type="datetime-local"
-            label={offerText('fields.startAt', 'Starts at')}
-            value={form.startAt}
-            onChange={(event) => updateField('startAt', event.target.value)}
-            required
-          />
-          <Input
-            id="offer-end-at"
-            type="datetime-local"
-            min={form.startAt || undefined}
-            label={offerText('fields.endAt', 'Ends at')}
-            value={form.endAt}
-            onChange={(event) => updateField('endAt', event.target.value)}
-            required
-          />
+          <div className="sm:col-span-2">
+            <TimeRangePicker
+              id="offer"
+              value={form.period}
+              onChange={(period) => updateField('period', period)}
+              presets={OFFER_PRESETS}
+              durationLabel={offerText('fields.howLong', 'How long does it run?')}
+              summaryLabel={offerText('fields.runs', 'Offer runs')}
+              // A running offer keeps its start date, even if it's already past.
+              allowPastStart={Boolean(editingOffer)}
+            />
+          </div>
           {!hasServices && (
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 sm:col-span-2">
               {offerText('noServices', 'Add a service first to create an offer.')}

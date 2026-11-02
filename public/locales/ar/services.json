@@ -69,10 +69,6 @@
     "modal": {
       "title": "تفعيل الانشغال"
     },
-    "fields": {
-      "startAt": "يبدأ في",
-      "endAt": "ينتهي في"
-    },
     "units": {
       "hour": "ساعة",
       "hours": "ساعات"
@@ -82,7 +78,9 @@
       "delete": "إزالة وقت الانشغال"
     },
     "saving": "جارٍ الحفظ…",
-    "emptyDescription": "يمكن للعملاء الحجز في أي وقت خلال ساعات العمل."
+    "emptyDescription": "يمكن للعملاء الحجز في أي وقت خلال ساعات العمل.",
+    "summary": "مشغول",
+    "retry": "حاول مرة أخرى"
   },
   "offers": {
     "title": "العروض",
@@ -98,21 +96,27 @@
       "actions": "الإجراءات"
     },
     "modal": {
-      "title": "إضافة عرض"
+      "title": "إضافة عرض",
+      "editTitle": "تعديل العرض"
     },
     "fields": {
       "service": "الخدمة",
       "selectService": "اختر خدمة",
+      "selectAllServices": "تطبيق على كل الخدمات",
       "discountPercentage": "نسبة الخصم",
-      "startAt": "يبدأ في",
-      "endAt": "ينتهي في"
+      "selectAllServicesHint": "يُطبَّق الخصم على كل خدمات الورشة.",
+      "howLong": "مدة العرض؟",
+      "runs": "مدة العرض",
+      "discountPlaceholder": "مثال: 15"
     },
     "actions": {
       "cancel": "إلغاء",
       "delete": "حذف العرض",
-      "retry": "حاول مرة أخرى"
+      "retry": "حاول مرة أخرى",
+      "edit": "تعديل العرض"
     },
     "noServices": "أضف خدمة أولاً لإنشاء عرض.",
+    "allServices": "كل الخدمات",
     "saving": "جارٍ الحفظ…",
     "emptyDescription": "أنشئ خصماً على خدمة لفترة محددة.",
     "delete": {
@@ -120,7 +124,8 @@
       "confirm": "حذف",
       "message": "حذف عرض الخصم {{discount}}% على {{service}}؟ لن يظهر للعملاء بعد الآن."
     },
-    "deleting": "جارٍ الحذف…"
+    "deleting": "جارٍ الحذف…",
+    "saveChanges": "حفظ التغييرات"
   },
   "emptyDescription": "أضف الخدمات التي تقدمها ليتمكن العملاء من حجزها.",
   "vehicleCatalog": {
@@ -129,12 +134,7 @@
     "addBrand": "إضافة ماركة",
     "table": {
       "brand": "الماركة",
-      "status": "الحالة",
       "actions": "الإجراءات"
-    },
-    "status": {
-      "active": "نشطة",
-      "inactive": "غير نشطة"
     },
     "modal": {
       "title": "إضافة ماركة سيارة",
@@ -148,9 +148,22 @@
     },
     "actions": {
       "cancel": "إلغاء",
-      "deleteBrand": "حذف {{brand}}"
+      "deleteBrand": "حذف {{brand}}",
+      "adding": "جارٍ الإضافة…"
     },
     "noBrands": "لم يتم العثور على ماركات.",
-    "emptyDescription": "أضف ماركات السيارات التي تخدمها ورشتك."
+    "emptyDescription": "أضف ماركات السيارات التي تخدمها ورشتك.",
+    "loadingBrands": "جارٍ تحميل الماركات…",
+    "loadError": "تعذر تحميل قائمة الماركات.",
+    "retry": "حاول مرة أخرى"
+  },
+  "placeholders": {
+    "nameEn": "e.g. Oil Change",
+    "nameAr": "مثال: تغيير الزيت",
+    "minPricing": "مثال: 200",
+    "maxPricing": "مثال: 500",
+    "duration": "مثال: 60",
+    "descriptionEn": "What's included in this service?",
+    "descriptionAr": "ماذا تشمل هذه الخدمة؟"
   }
 }

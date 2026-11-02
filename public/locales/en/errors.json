@@ -14,12 +14,14 @@
     "invalidCredentials": "The email or password is incorrect.",
     "userNotFound": "No account was found with this email.",
     "sessionInvalid": "Your session is no longer valid. Please sign in again.",
-    "invalidOtp": "The code is incorrect or has expired."
+    "invalidOtp": "The code is incorrect or has expired.",
+    "notVerified": "Your account is not verified yet. Please contact support."
   },
   "form": {
     "invalidStart": "Enter a valid start date and time.",
     "invalidEnd": "Enter a valid end date and time.",
-    "endBeforeStart": "The end time must be after the start time."
+    "endBeforeStart": "The end time must be after the start time.",
+    "fixHighlighted": "Please fix the highlighted fields."
   },
   "offer": {
     "serviceRequired": "Choose a service for this offer.",
@@ -32,6 +34,9 @@
     },
     "delete": {
       "server": "The offer couldn't be deleted right now. Please try again later."
+    },
+    "update": {
+      "server": "The offer couldn't be updated right now. Please try again."
     }
   },
   "service": {
@@ -56,6 +61,9 @@
     },
     "remove": {
       "server": "Busy time couldn't be removed right now. Please try again."
+    },
+    "load": {
+      "server": "Couldn't load your busy time. Please try again."
     }
   },
   "settings": {
@@ -80,12 +88,17 @@
     "load": {
       "server": "Bookings couldn't be loaded right now. Please try again."
     },
-    "cancel": {
-      "server": "The booking couldn't be cancelled. Please try again."
-    },
     "status": {
       "server": "The booking status couldn't be changed. Please try again."
-    }
+    },
+    "accept": {
+      "server": "The booking couldn't be accepted. Please try again."
+    },
+    "reject": {
+      "server": "The booking couldn't be rejected. Please try again."
+    },
+    "notAwaitingApproval": "This booking isn't waiting for your answer, so it can't be accepted or rejected.",
+    "deadlineExpired": "The 5 minutes to answer this request are over, so it was rejected automatically."
   },
   "quote": {
     "bookingRequired": "Choose the booking this quote is for.",
@@ -96,7 +109,16 @@
     "load": {
       "server": "Quotes couldn't be loaded right now. Please try again."
     },
-    "jobNotInProgress": "A quote can only be sent while the job is in progress. Move the job to \"In progress\" first."
+    "jobNotInProgress": "A quote can only be sent while the job is in progress. Move the job to \"In progress\" first.",
+    "update": {
+      "server": "The quote couldn't be updated right now. Please try again."
+    },
+    "lineIncomplete": "Every line needs a description and a price. Fill them in or remove the line.",
+    "collectCash": {
+      "server": "The payment couldn't be recorded. Please try again.",
+      "validation": "The payment couldn't be recorded for this quote. Check that the customer approved it and chose cash."
+    },
+    "recommendationsFailed": "The quote was sent, but some recommendations couldn't be saved."
   },
   "voucher": {
     "codeRequired": "Enter the voucher code.",
@@ -105,5 +127,37 @@
       "validation": "This voucher can't be used. It may be expired or already used.",
       "server": "The voucher couldn't be redeemed right now. Please try again."
     }
+  },
+  "jobs": {
+    "load": {
+      "server": "The jobs board couldn't be loaded. Please try again."
+    },
+    "move": {
+      "server": "The car couldn't be moved. Please try again."
+    },
+    "invalidTransition": "This move isn't allowed: move the car one column at a time.",
+    "quoteRequired": "Send the quote before moving the car to Ready."
+  },
+  "reviews": {
+    "load": {
+      "server": "Could not load the reviews. Please try again."
+    }
+  },
+  "carBrand": {
+    "load": {
+      "server": "Couldn't load your car brands. Please try again."
+    }
+  },
+  "dashboard": {
+    "revenue": {
+      "server": "Couldn't load the revenue. Please try again."
+    }
+  },
+  "field": {
+    "required": "This field is required.",
+    "invalidEmail": "Enter a valid email address.",
+    "minLength": "Use at least {{count}} characters.",
+    "maxLength": "Use at most {{count}} characters.",
+    "invalid": "This value is not valid."
   }
 }

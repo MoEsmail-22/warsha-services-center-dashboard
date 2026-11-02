@@ -68,7 +68,12 @@
     "passwordMismatch": "Passwords do not match",
     "passwordTooShort": "Password must be at least 8 characters",
     "pendingVerification": "Account created. An admin must verify it before you can sign in.",
-    "goToLogin": "Go to login"
+    "goToLogin": "Go to login",
+    "addressEn": "Address (English)",
+    "addressAr": "Address (Arabic)",
+    "addressEnRequired": "Address is required",
+    "addressArRequired": "Arabic address is required",
+    "phone": "Phone"
   },
   "trends": {
     "vsYesterday": "vs yesterday",
@@ -126,12 +131,19 @@
     "registered": "Account created",
     "newBookings_one": "New booking request",
     "newBookings_other": "{{count}} new booking requests",
-    "bookingCancelled": "Booking cancelled",
-    "bookingStatusChanged": "Booking status updated",
     "quoteSent": "Quote sent to the customer",
     "voucherRedeemed": "Voucher redeemed",
     "offerDeleted": "Offer deleted",
-    "imageUploaded": "Workshop image updated"
+    "imageUploaded": "Workshop image updated",
+    "carBrandAdded": "Car brand added",
+    "carBrandRemoved": "Car brand removed",
+    "desktopNotificationsOn": "Desktop notifications are on",
+    "bookingAccepted": "Booking accepted",
+    "bookingRejected": "Booking request rejected",
+    "jobStageChanged": "Job stage updated",
+    "quoteUpdated": "Quote updated",
+    "cashCollected": "Cash payment recorded",
+    "offerUpdated": "Offer updated"
   },
   "notificationsPanel": {
     "title": "Notifications",
@@ -141,11 +153,50 @@
     "unread": "Unread",
     "loadMore": "Load more",
     "newCount_one": "You have 1 new notification",
-    "newCount_other": "You have {{count}} new notifications"
+    "newCount_other": "You have {{count}} new notifications",
+    "desktop": {
+      "enable": "Turn on desktop notifications",
+      "enableHint": "Get alerts for new bookings and notifications while this tab is in the background.",
+      "blocked": "Desktop notifications are blocked. To allow them, click the lock icon next to the address bar."
+    },
+    "sound": {
+      "turnOn": "Turn sound on",
+      "turnOff": "Turn sound off"
+    }
   },
   "toast": {
     "success": "Success",
     "error": "Something went wrong",
     "notification": "New notification"
+  },
+  "timeRange": {
+    "starts": "Starts",
+    "now": "Now",
+    "later": "Later",
+    "date": "Date",
+    "time": "Time",
+    "howLong": "For how long?",
+    "endDate": "Until date",
+    "endTime": "Until time",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "weeks_one": "{{count}} week",
+    "weeks_other": "{{count}} weeks",
+    "month": "1 month",
+    "restOfDay": "Rest of the day",
+    "custom": "Custom",
+    "summary": "From",
+    "invalidRange": "Choose an end time after the start time."
+  },
+  "placeholders": {
+    "workshopName": "e.g. Al Amal Auto Service",
+    "email": "you@example.com",
+    "phone": "01012345678",
+    "addressEn": "e.g. 25 Tahrir St, Dokki, Giza",
+    "addressAr": "مثال: ٢٥ شارع التحرير، الدقي، الجيزة"
   }
 }

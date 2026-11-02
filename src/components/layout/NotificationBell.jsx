@@ -3,14 +3,17 @@
  * Clicking an unread notification marks it as read.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Bell, CheckCheck } from 'lucide-react';
+import { Bell, BellOff, BellRing, CheckCheck, Volume2, VolumeX } from 'lucide-react';
 import { useNotifications } from '@/contexts/NotificationsContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAppTranslation } from '@/hooks/useAppTranslation';
 import { useNotify } from '@/hooks/useNotify';
 import { useErrorMessage } from '@/hooks/useErrorMessage';
+import { useSoundEnabled } from '@/hooks/useSoundEnabled';
+import { useBrowserNotificationPermission } from '@/hooks/useBrowserNotificationPermission';
 import { Spinner } from '@/components/ui/Spinner';
 import { cn } from '@/utils/cn';
+import { parseServerTime } from '@/utils/serverTime';
 
 // Largest unit first: the first one that fits is used ("3 hours ago", not "180 minutes ago").
 const TIME_UNITS = [
@@ -22,10 +25,13 @@ const TIME_UNITS = [
   ['minute', 60],
 ];
 
-/** "5 minutes ago" / «منذ 5 دقائق» with the browser's built-in Intl (no date library needed). */
+/**
+ * "5 minutes ago" / «منذ 5 دقائق» with the browser's built-in Intl (no date library needed).
+ * Times come in UTC without a zone: parseServerTime reads them as UTC.
+ */
 function timeAgo(value, lang) {
-  const date = new Date(value);
-  if (!value || Number.isNaN(date.getTime())) return '';
+  const date = parseServerTime(value);
+  if (!date) return '';
   const seconds = Math.round((date.getTime() - Date.now()) / 1000);
   const format = new Intl.RelativeTimeFormat(lang === 'ar' ? 'ar' : 'en', { numeric: 'auto' });
   for (const [unit, size] of TIME_UNITS) {
@@ -50,6 +56,8 @@ export default function NotificationBell() {
     markAsRead,
     markAllAsRead,
   } = useNotifications();
+  const { permission, request: requestPermission } = useBrowserNotificationPermission();
+  const { soundOn, toggleSound } = useSoundEnabled();
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
   const text = (key, defaultValue, options) =>
@@ -92,6 +100,11 @@ export default function NotificationBell() {
     }
   };
 
+  // The browser only shows its Allow / Block prompt after a click, so this runs from the button.
+  const enableDesktopNotifications = async () => {
+    if ((await requestPermission()) === 'granted') notify.success('desktopNotificationsOn');
+  };
+
   const badge = unreadCount > 99 ? '99+' : unreadCount;
 
   return (
@@ -115,17 +128,72 @@ export default function NotificationBell() {
         <div className="absolute end-0 z-50 mt-2 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
           <div className="flex items-center justify-between gap-2 border-b border-gray-100 px-4 py-3">
             <p className="text-sm font-semibold text-[#15201F]">{text('title', 'Notifications')}</p>
-            {unreadCount > 0 && (
+            <div className="flex items-center gap-3">
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleMarkAll}
+                  className="flex items-center gap-1 text-xs font-semibold text-[#0E5C5B] hover:underline"
+                >
+                  <CheckCheck className="h-3.5 w-3.5" />
+                  {text('markAllRead', 'Mark all as read')}
+                </button>
+              )}
+              {/* Sound for new notifications and bookings (turning it on plays a sample) */}
               <button
                 type="button"
-                onClick={handleMarkAll}
-                className="flex items-center gap-1 text-xs font-semibold text-[#0E5C5B] hover:underline"
+                onClick={toggleSound}
+                aria-pressed={soundOn}
+                title={
+                  soundOn
+                    ? text('sound.turnOff', 'Turn sound off')
+                    : text('sound.turnOn', 'Turn sound on')
+                }
+                aria-label={
+                  soundOn
+                    ? text('sound.turnOff', 'Turn sound off')
+                    : text('sound.turnOn', 'Turn sound on')
+                }
+                className={cn(
+                  'rounded-md p-1 transition-colors hover:bg-gray-100',
+                  soundOn ? 'text-[#0E5C5B]' : 'text-gray-400'
+                )}
               >
-                <CheckCheck className="h-3.5 w-3.5" />
-                {text('markAllRead', 'Mark all as read')}
+                {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
               </button>
-            )}
+            </div>
           </div>
+
+          {/* Desktop notifications: ask once; explain how to unblock if the user blocked them. */}
+          {permission === 'default' && (
+            <button
+              type="button"
+              onClick={enableDesktopNotifications}
+              className="flex w-full items-start gap-2.5 border-b border-gray-100 bg-[#F2F8F7] px-4 py-2.5 text-start hover:bg-[#E8F1EF]"
+            >
+              <BellRing className="mt-0.5 h-4 w-4 shrink-0 text-[#0E5C5B]" aria-hidden="true" />
+              <span>
+                <span className="block text-xs font-semibold text-[#0E5C5B]">
+                  {text('desktop.enable', 'Turn on desktop notifications')}
+                </span>
+                <span className="block text-xs text-[#5A6968]">
+                  {text(
+                    'desktop.enableHint',
+                    'Get alerts for new bookings and notifications while this tab is in the background.'
+                  )}
+                </span>
+              </span>
+            </button>
+          )}
+          {permission === 'denied' && (
+            <p className="flex items-start gap-2.5 border-b border-gray-100 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
+              <BellOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              {text(
+                'desktop.blocked',
+                'Desktop notifications are blocked. To allow them, click the lock icon next to the address bar.'
+              )}
+            </p>
+          )}
 
           <div className="max-h-[60vh] overflow-y-auto">
             {error && items.length === 0 ? (
