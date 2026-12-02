@@ -14,22 +14,22 @@ cp .env.example .env
 npm run dev
 ```
 
-| Script            | What it does              |
-| ----------------- | ------------------------- |
-| `npm run dev`     | Start the dev server      |
+| Script            | What it does               |
+| ----------------- | -------------------------- |
+| `npm run dev`     | Start the dev server       |
 | `npm run build`   | Production build → `dist/` |
 | `npm run preview` | Serve the production build |
-| `npm run lint`    | Run ESLint                |
+| `npm run lint`    | Run ESLint                 |
 
 ## Environment variables
 
 See [`.env.example`](.env.example).
 
-| Variable                | Purpose                                                      |
-| ----------------------- | ------------------------------------------------------------ |
-| `VITE_API_BASE_URL`     | API base path (default `/api/v1`, proxied to the backend)    |
-| `VITE_ENABLE_DEV_AUTH`  | `true` to log in with `VITE_DEV_ACCESS_TOKEN` (local only)   |
-| `VITE_MAPTILER_API_KEY` | MapTiler key for the location map in Settings                |
+| Variable                | Purpose                                                    |
+| ----------------------- | ---------------------------------------------------------- |
+| `VITE_API_BASE_URL`     | API base path (default `/api/v1`, proxied to the backend)  |
+| `VITE_ENABLE_DEV_AUTH`  | `true` to log in with `VITE_DEV_ACCESS_TOKEN` (local only) |
+| `VITE_MAPTILER_API_KEY` | MapTiler key for the location map in Settings              |
 
 ## Backend
 
@@ -56,7 +56,3 @@ src/
 ## Languages
 
 Every route is prefixed with the language: `/en/...` or `/ar/...`. Switching language rewrites the URL and flips the layout direction. To add text, put the key in both `public/locales/en/<namespace>.json` and `public/locales/ar/<namespace>.json`.
-
-## Demo mode
-
-The **Demo** button on the login page stores `demo_mode` in localStorage. In demo mode no requests reach the backend and pages use the data in `src/mocks/`.
