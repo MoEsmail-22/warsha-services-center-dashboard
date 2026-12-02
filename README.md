@@ -57,6 +57,3 @@ src/
 
 Every route is prefixed with the language: `/en/...` or `/ar/...`. Switching language rewrites the URL and flips the layout direction. To add text, put the key in both `public/locales/en/<namespace>.json` and `public/locales/ar/<namespace>.json`.
 
-## Demo mode
-
-The **Demo** button on the login page stores `demo_mode` in localStorage. In demo mode no requests reach the backend and pages use the data in `src/mocks/`.
